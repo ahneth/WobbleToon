@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>WobbleToon — Cartoon Video Maker</title>
+<meta name="description" content="Turn a short video into a 10 fps cartoon video and squish faces into emoji expressions. Everything happens on your device.">
+<meta name="theme-color" content="#7c3aed">
+<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest?v=1.4.0">
+<link rel="stylesheet" href="style.css?v=1.4.0">
+</head>
+<body>
+<main class="shell">
+  <header class="top">
+    <img class="logo" src="icon-192.png" alt="" width="40" height="40">
+    <h1>WobbleToon <span class="ver">v1.4.0</span></h1>
+    <p class="tag">Wobble your face. Toon your video.</p>
+  </header>
+
+  <!-- stage: always shows the current visual -->
+  <section class="stage" id="stage">
+    <label id="drop" class="drop" for="file">
+      <span class="drop-big">🎬 Tap to choose a video</span>
+      <span class="drop-small">or drop / paste it here · under 20 seconds is best</span>
+      <span class="drop-small">🔒 never leaves this device</span>
+    </label>
+    <input id="file" type="file" accept="video/*" hidden>
+    <canvas id="preview" class="stage-media" hidden></canvas>
+    <canvas id="playCanvas" class="stage-media play-canvas" hidden></canvas>
+    <video id="result" class="stage-media" controls playsinline loop hidden></video>
+    <div class="stage-chip" id="stageChip" hidden>
+      <span id="styleName">Cartoon</span>
+      <small id="estimate"></small>
+    </div>
+    <div id="progressWrap" class="progress-overlay" hidden>
+      <div class="bar"><div id="barFill"></div></div>
+      <div class="progress-row">
+        <p id="status" class="status">Getting ready…</p>
+        <button id="cancel" class="chip" type="button">Cancel</button>
+      </div>
+    </div>
+  </section>
+  <p id="error" class="error" hidden></p>
+
+  <!-- tabs -->
+  <nav class="tabs" id="tabs" hidden>
+    <button class="tab" data-tab="style" aria-pressed="true" type="button">🎨 Style</button>
+    <button class="tab" data-tab="face" aria-pressed="false" type="button">😩 Face</button>
+    <button class="tab" data-tab="more" aria-pressed="false" type="button">⚙️ More</button>
+  </nav>
+
+  <!-- panels: only these scroll, never the page -->
+  <section class="panels" id="styleCard" hidden>
+    <div class="panel" id="panelStyle">
+      <div class="panel-head">
+        <div id="catRow" class="tool-row cats" role="group" aria-label="Style categories"></div>
+        <button id="surprise" class="chip surprise" type="button">🎲 Surprise</button>
+      </div>
+      <div class="style-scroll-wrap">
+        <div id="effects" class="effects" role="radiogroup" aria-label="Effect"></div>
+        <div class="intensity-rail">
+          <span class="rail-label">💪</span>
+          <input id="strength" type="range" min="0" max="100" value="60" aria-label="Effect strength">
+          <b id="strengthVal">60</b>
+        </div>
+      </div>
+      <p class="note">Hold the preview to see the original.</p>
+    </div>
+
+    <div class="panel" id="panelFace" hidden>
+      <div id="exprRow" class="tool-row" role="radiogroup" aria-label="Expression"></div>
+      <div class="controls">
+        <label class="ctl">
+          <span>Squish strength <b id="faceStrengthVal">70</b></span>
+          <input id="faceStrength" type="range" min="0" max="100" value="70">
+        </label>
+        <label class="ctl">
+          <span>Face size (for tapped faces)</span>
+          <input id="faceSize" type="range" min="8" max="60" value="28">
+        </label>
+      </div>
+      <div class="tool-row">
+        <button id="findFaces" class="chip" type="button">🔍 Find faces</button>
+        <button id="placeFace" class="chip" aria-pressed="false" type="button">👆 Tap preview to place face</button>
+        <button id="clearFaces" class="chip" type="button">Clear</button>
+      </div>
+      <p id="faceInfo" class="note">Pick an expression, then Find faces. No emoji sticker — the real face gets pinched and stretched.</p>
+    </div>
+
+    <div class="panel" id="panelMore" hidden>
+      <p id="fileInfo" class="info" hidden></p>
+      <video id="orig" class="orig" controls playsinline muted loop hidden></video>
+      <label class="ctl trim" id="trimWrap" hidden>
+        <span>✂️ Start at <b id="trimVal">0.0s</b> <small>(uses up to 20s from there)</small></span>
+        <input id="trim" type="range" min="0" max="0" step="0.5" value="0">
+      </label>
+      <div class="controls">
+        <label class="ctl">
+          <span>Output size</span>
+          <select id="size">
+            <option value="480">Small · 480p · faster</option>
+            <option value="720" selected>Big · 720p · sharper</option>
+          </select>
+        </label>
+        <label class="ctl check">
+          <input id="keepSound" type="checkbox" checked>
+          <span>Keep original sound</span>
+        </label>
+        <label class="ctl check">
+          <input id="playgroundToggle" type="checkbox" checked>
+          <span>🎨 Frame Playground before stitching</span>
+        </label>
+        <label class="ctl check">
+          <input id="boomerang" type="checkbox">
+          <span>🪃 Boomerang loop (forward, then backward; no sound)</span>
+        </label>
+      </div>
+      <label class="ghost change-video" for="file">🔄 Choose a different video</label>
+    </div>
+
+    <div class="panel" id="playgroundCard" hidden>
+      <div class="tool-row">
+        <button id="playPause" class="chip" type="button">▶ Play flipbook</button>
+        <span id="frameLabel" class="frame-label">Frame 1</span>
+      </div>
+      <div id="frameStrip" class="strip" aria-label="Frames"></div>
+      <div class="tool-row" role="group" aria-label="Tool">
+        <button class="chip tool" data-tool="draw" aria-pressed="true" type="button">✏️ Doodle</button>
+        <button class="chip tool" data-tool="sticker" aria-pressed="false" type="button">⭐ Sticker</button>
+        <button class="chip tool" data-tool="bubble" aria-pressed="false" type="button">💬 Bubble</button>
+      </div>
+      <div class="tool-row">
+        <label class="mini">Colour <input id="brushColor" type="color" value="#ff2d55"></label>
+        <label class="mini grow">Brush <input id="brushSize" type="range" min="2" max="40" value="10"></label>
+      </div>
+      <div class="tool-row" id="stickerRow" aria-label="Stickers"></div>
+      <div class="tool-row">
+        <input id="bubbleText" class="bubble-text" type="text" value="WOW!" maxlength="24" aria-label="Speech bubble text">
+      </div>
+      <div class="tool-row">
+        <select id="repaintStyle" class="grow" aria-label="Repaint this frame as"></select>
+        <button id="repaint" class="chip" type="button">Repaint frame</button>
+      </div>
+      <div class="tool-row">
+        <button id="undoFrame" class="chip" type="button">↩ Undo</button>
+        <button id="dupFrame" class="chip" type="button">⏸ Hold / copy</button>
+        <button id="delFrame" class="chip" type="button">🗑 Delete</button>
+      </div>
+      <button id="stitch" class="make" type="button">Stitch my video 🎬</button>
+    </div>
+
+    <div class="panel result" id="resultCard" hidden>
+      <h2 class="ta-da">Ta-da! 🎉</h2>
+      <p id="resultInfo" class="info"></p>
+      <a id="download" class="make download" href="#" download="wobbletoon.mp4">Download video</a>
+      <button id="shareBtn" class="ghost" type="button" hidden>📤 Share video</button>
+      <button id="comicBtn" class="ghost" type="button">📖 Download comic strip (PNG)</button>
+      <button id="again" class="ghost" type="button">Try another style</button>
+    </div>
+  </section>
+
+  <div id="stickyBar" class="sticky-bar" hidden>
+    <span id="stickyLabel">Cartoon</span>
+    <button id="stickyMake" type="button">Make 🎬</button>
+  </div>
+  <button id="make" type="button" hidden>Make</button>
+</main>
+
+<video id="worker" playsinline muted preload="auto" hidden></video>
+<video id="soundSrc" playsinline preload="auto" hidden></video>
+
+<script src="effects.js?v=1.4.0"></script>
+<script src="face.js?v=1.4.0"></script>
+<script src="exporter.js?v=1.4.0"></script>
+<script src="app.js?v=1.4.0"></script>
+</body>
+</html>
