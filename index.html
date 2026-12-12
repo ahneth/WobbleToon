@@ -10,14 +10,14 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="manifest" href="manifest.webmanifest?v=1.4.0">
-<link rel="stylesheet" href="style.css?v=1.4.0">
+<link rel="manifest" href="manifest.webmanifest?v=1.4.1">
+<link rel="stylesheet" href="style.css?v=1.4.1">
 </head>
 <body>
 <main class="shell">
   <header class="top">
     <img class="logo" src="icon-192.png" alt="" width="40" height="40">
-    <h1>WobbleToon <span class="ver">v1.4.0</span></h1>
+    <h1>WobbleToon <span class="ver">v1.4.1</span></h1>
     <p class="tag">Wobble your face. Toon your video.</p>
   </header>
 
@@ -88,7 +88,7 @@
         <button id="placeFace" class="chip" aria-pressed="false" type="button">👆 Tap preview to place face</button>
         <button id="clearFaces" class="chip" type="button">Clear</button>
       </div>
-      <p id="faceInfo" class="note">Pick an expression, then Find faces. No emoji sticker — the real face gets pinched and stretched.</p>
+      <p id="faceInfo" class="note">1) Pick an expression. 2) Tap Find faces — first time downloads a small face-finder model, then faces are followed automatically. No emoji sticker, the real face gets pinched and stretched. Or tap-place faces yourself.</p>
     </div>
 
     <div class="panel" id="panelMore" hidden>
@@ -173,9 +173,9 @@
 <video id="worker" playsinline muted preload="auto" hidden></video>
 <video id="soundSrc" playsinline preload="auto" hidden></video>
 
-<script src="effects.js?v=1.4.0"></script>
-<script src="face.js?v=1.4.0"></script>
-<script src="exporter.js?v=1.4.0"></script>
-<script src="app.js?v=1.4.0"></script>
+<script src="effects.js?v=1.4.1"></script>
+<script src="face.js?v=1.4.1"></script>
+<script src="exporter.js?v=1.4.1"></script>
+<script src="app.js?v=1.4.1"></script>
 </body>
 </html>

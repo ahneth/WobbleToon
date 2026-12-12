@@ -264,3 +264,28 @@ html, body { height: 100%; overflow: hidden; }
 }
 
 [hidden] { display: none !important; }
+
+/* ---- v1.4.1 fixes from ch's Chrome screenshots ---- */
+.panel > * { flex: none; }
+.panel > .style-scroll-wrap { flex: 1; min-height: 0; }
+.style-scroll-wrap .effects { grid-auto-rows: max-content; }
+.fx canvas { aspect-ratio: 4 / 3; object-fit: cover; height: auto; }
+.intensity-rail input[type="range"] {
+  height: 100%; min-height: 130px; cursor: pointer;
+  -webkit-appearance: none; appearance: none; background: transparent;
+}
+.intensity-rail input[type="range"]::-webkit-slider-runnable-track {
+  width: 8px; border-radius: 999px; background: rgba(255,255,255,.22);
+}
+.intensity-rail input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 26px; height: 26px; border-radius: 50%;
+  background: var(--accent2); border: 3px solid #fff;
+}
+.intensity-rail input[type="range"]::-moz-range-track {
+  width: 8px; border-radius: 999px; background: rgba(255,255,255,.22);
+}
+.intensity-rail input[type="range"]::-moz-range-thumb {
+  width: 20px; height: 20px; border-radius: 50%;
+  background: var(--accent2); border: 3px solid #fff;
+}
+.stage-chip { max-width: calc(100% - 20px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

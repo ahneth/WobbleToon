@@ -119,7 +119,7 @@
     if (stickyLabel) stickyLabel.textContent = name + exprLabel;
     if (estimateEl && state.duration) {
       estimateEl.textContent = Math.round(state.duration * FPS) + ' frames · ' +
-        state.duration.toFixed(1) + 's at ' + FPS + ' fps' +
+        state.duration.toFixed(1) + 's' +
         (state.startAt > 0 ? ' · from ' + state.startAt.toFixed(1) + 's' : '');
     }
     saveSettings();
@@ -330,20 +330,20 @@
 
   on(findFacesBtn, 'click', function () {
     if (!state.url || !window.ToonFace) return;
-    if (!window.ToonFace.detectorSupported()) {
-      setFaceInfo('This browser has no built-in face finder. Tap Place face, then tap each face in the preview.');
-      return;
-    }
-    setFaceInfo('Looking for faces… 👀');
+    setFaceInfo(window.ToonFace.detectorSupported()
+      ? 'Looking for faces… 👀'
+      : 'Loading the face finder… first time downloads a small model. Your video stays on this device.');
     window.ToonVideo.seekTo(worker, Math.min(state.startAt + state.duration / 2, Math.max(0, state.rawDuration - 0.1)))
       .then(function () {
         var cv = document.createElement('canvas');
         cv.width = state.previewBase ? state.previewBase.width : 480;
         cv.height = state.previewBase ? state.previewBase.height : 360;
         cv.getContext('2d').drawImage(worker, 0, 0, cv.width, cv.height);
-        return window.ToonFace.detect(cv).then(function (found) {
+        return window.ToonFace.detect(cv, true).then(function (found) {
           if (!found || !found.length) {
-            setFaceInfo('No faces found in the middle frame. Tap Place face and mark them yourself.');
+            setFaceInfo(found === null
+              ? 'Face finder could not load (needs internet the first time). Tap Place face and mark them yourself.'
+              : 'No faces found in the middle frame. Tap Place face and mark them yourself.');
             return;
           }
           state.manualIsAuto = true;

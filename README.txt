@@ -1,4 +1,4 @@
-WobbleToon v1.4.0 — Wobble your face. Toon your video.
+WobbleToon v1.4.1 — Wobble your face. Toon your video.
 ============================
 
 Pick a short video (under 20 seconds is best; longer videos use the
@@ -26,6 +26,11 @@ doodle on it, stamp stickers or a speech bubble, repaint just that
 frame in another style, hold/copy/delete frames, undo, then stitch.
 Boomerang loop plays forward then backward (no sound). The result
 can also be downloaded as a 6-panel comic strip PNG.
+
+Find faces: browsers with a built-in face finder use it; others
+(Chrome on Android) download a small MediaPipe face model once from
+a CDN and run it on-device. Frames are never uploaded. Tap-to-place
+always works as a fallback.
 
 One-pager layout: preview stage on top, Style / Face / More tabs
 below, scrolling filter grid with a vertical intensity bar, and the

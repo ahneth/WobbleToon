@@ -178,21 +178,76 @@
     return typeof window !== 'undefined' && 'FaceDetector' in window;
   }
 
-  /* source: canvas / video / bitmap. Resolves [{x,y,w,h}] in source pixels,
-     or null when detection is not available in this browser. */
-  function detect(source) {
-    if (!detectorSupported()) return Promise.resolve(null);
+  /* MediaPipe fallback for browsers without a built-in face finder
+     (Chrome on Android, for example). The model downloads once from a
+     CDN; frames are analysed on this device and never uploaded. */
+  var mpPromise = null, mpFailed = false;
+  function loadMediaPipe() {
+    if (mpPromise) return mpPromise;
+    mpPromise = import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs')
+      .then(function (vision) {
+        return vision.FilesetResolver.forVisionTasks(
+          'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
+        ).then(function (fileset) {
+          var opts = function (delegate) {
+            return {
+              baseOptions: {
+                modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite',
+                delegate: delegate
+              },
+              runningMode: 'IMAGE',
+              minDetectionConfidence: 0.5
+            };
+          };
+          return vision.FaceDetector.createFromOptions(fileset, opts('GPU'))
+            .catch(function () {
+              return vision.FaceDetector.createFromOptions(fileset, opts('CPU'));
+            });
+        });
+      })
+      .catch(function (err) { mpFailed = true; mpPromise = null; throw err; });
+    return mpPromise;
+  }
+
+  function detectMediaPipe(source) {
+    if (mpFailed) return Promise.resolve(null);
+    var sw = source.width || source.videoWidth || 0;
+    var sh = source.height || source.videoHeight || 0;
+    if (!sw || !sh) return Promise.resolve(null);
+    var scale = Math.min(1, 480 / sw);
+    var cv = document.createElement('canvas');
+    cv.width = Math.max(2, Math.round(sw * scale));
+    cv.height = Math.max(2, Math.round(sh * scale));
+    cv.getContext('2d').drawImage(source, 0, 0, cv.width, cv.height);
+    return loadMediaPipe().then(function (mp) {
+      var out = mp.detect(cv);
+      return (out.detections || []).map(function (d) {
+        var b = d.boundingBox;
+        return {
+          x: b.originX / scale, y: b.originY / scale,
+          w: b.width / scale, h: b.height / scale
+        };
+      });
+    }).catch(function () { return null; });
+  }
+
+  /* source: canvas / video / bitmap. Resolves [{x,y,w,h}] in source
+     pixels, or null when no detector could run. Pass retry=true from an
+     explicit user tap to re-try a failed model download. */
+  function detect(source, retry) {
+    if (retry) mpFailed = false;
+    if (!detectorSupported()) return detectMediaPipe(source);
     try {
       if (!detector) detector = new window.FaceDetector({ fastMode: true, maxDetectedFaces: 6 });
     } catch (err) {
-      return Promise.resolve(null);
+      return detectMediaPipe(source);
     }
     return detector.detect(source).then(function (found) {
       return (found || []).map(function (f) {
         var b = f.boundingBox;
         return { x: b.x, y: b.y, w: b.width, h: b.height };
       });
-    }).catch(function () { return null; });
+    }).catch(function () { return detectMediaPipe(source); });
   }
 
   var api = {
