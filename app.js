@@ -480,6 +480,10 @@
         if (trimWrap) trimWrap.hidden = dur <= 3;
         state.width = worker.videoWidth;
         state.height = worker.videoHeight;
+        var stageEl = el('stage');
+        if (stageEl && state.width && state.height) {
+          stageEl.style.setProperty('--ar', String(state.width / state.height));
+        }
         if (fileInfo) {
           fileInfo.textContent = state.name + ' · ' + dur.toFixed(1) + 's · ' +
             state.width + '×' + state.height +

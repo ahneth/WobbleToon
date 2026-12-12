@@ -289,3 +289,21 @@ html, body { height: 100%; overflow: hidden; }
   background: var(--accent2); border: 3px solid #fff;
 }
 .stage-chip { max-width: calc(100% - 20px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---- v1.4.2 full-frame preview + smaller thumbnails ---- */
+.stage {
+  --ar: 1.3333;
+  height: auto; min-height: 0;
+  aspect-ratio: var(--ar);
+  width: min(100%, calc(44dvh * var(--ar)));
+  margin: 0 auto;
+}
+.stage-media { position: absolute; inset: 0; }
+.stage .drop { position: absolute; inset: 0; }
+.effects { grid-template-columns: repeat(4, 1fr); gap: 8px; }
+@media (min-width: 560px) { .effects { grid-template-columns: repeat(5, 1fr); } }
+.fx { border-radius: 12px; }
+.fx span { font-size: 11px; padding: 5px 1px 6px; }
+@media (max-height: 640px) {
+  .stage { width: min(100%, calc(38dvh * var(--ar))); }
+}
