@@ -15,6 +15,7 @@
   var styleCard = el('styleCard'), resultCard = el('resultCard');
   var tabsEl = el('tabs'), stageChip = el('stageChip');
   var panelStyle = el('panelStyle'), panelFace = el('panelFace'), panelMore = el('panelMore');
+  var panelEmoji = el('panelEmoji');
   var preview = el('preview'), effectsBox = el('effects');
   var strength = el('strength'), strengthVal = el('strengthVal');
   var sizeSel = el('size'), keepSound = el('keepSound');
@@ -39,6 +40,13 @@
   var catRow = el('catRow'), stickyBar = el('stickyBar');
   var stickyLabel = el('stickyLabel'), stickyMake = el('stickyMake');
   var shareBtn = el('shareBtn');
+  var fxPrev = el('fxPrev'), fxNext = el('fxNext');
+  var exprPrev = el('exprPrev'), exprNext = el('exprNext');
+  var emojiFxRow = el('emojiFxRow'), emojiCatRow = el('emojiCatRow');
+  var emojiGrid = el('emojiGrid'), emojiInfo = el('emojiInfo');
+  var emojiClear = el('emojiClear'), emojiSize = el('emojiSize');
+  var emojiSizeVal = el('emojiSizeVal'), emojiQty = el('emojiQty');
+  var emojiQtyVal = el('emojiQtyVal');
 
   var state = {
     url: null, file: null, name: '', rawDuration: 0, duration: 0,
@@ -49,7 +57,9 @@
     selFrame: 0, playing: false, playTimer: null,
     tool: 'draw', sticker: '⭐', undoStack: [], stripUrls: [],
     expr: 'off', manualFaces: [], manualIsAuto: false, placingFace: false, lastFaces: null,
-    startAt: 0, resultBlob: null, resultExt: 'mp4', mode: 'upload', tab: 'style'
+    startAt: 0, resultBlob: null, resultExt: 'mp4', mode: 'upload', tab: 'style',
+    emojiFx: 'off', emojiSel: ['⭐', '❤️', '😍'], emojiCat: 'faces',
+    emojiPreviewT: 0, emojiTimer: null
   };
 
   function showError(msg) {
@@ -82,7 +92,10 @@
         size: sizeSel ? sizeSel.value : '720',
         keepSound: keepSound ? keepSound.checked : true,
         playground: playgroundToggle ? playgroundToggle.checked : true,
-        boomerang: boomerangToggle ? boomerangToggle.checked : false
+        boomerang: boomerangToggle ? boomerangToggle.checked : false,
+        emojiFx: state.emojiFx, emojiSel: state.emojiSel,
+        emojiSize: emojiSize ? emojiSize.value : 64,
+        emojiQty: emojiQty ? emojiQty.value : 12
       }));
     } catch (err) { /* private mode, never mind */ }
   }
@@ -104,6 +117,16 @@
       if (keepSound && saved.keepSound != null) keepSound.checked = saved.keepSound;
       if (playgroundToggle && saved.playground != null) playgroundToggle.checked = saved.playground;
       if (boomerangToggle && saved.boomerang != null) boomerangToggle.checked = saved.boomerang;
+      if (saved.emojiFx) state.emojiFx = saved.emojiFx;
+      if (saved.emojiSel && saved.emojiSel.length) state.emojiSel = saved.emojiSel;
+      if (emojiSize && saved.emojiSize != null) {
+        emojiSize.value = saved.emojiSize;
+        if (emojiSizeVal) emojiSizeVal.textContent = saved.emojiSize;
+      }
+      if (emojiQty && saved.emojiQty != null) {
+        emojiQty.value = saved.emojiQty;
+        if (emojiQtyVal) emojiQtyVal.textContent = saved.emojiQty;
+      }
     } catch (err) { /* ignore */ }
   }
 
@@ -138,11 +161,13 @@
     if (styleCard) styleCard.hidden = mode === 'upload';
     if (panelStyle) panelStyle.hidden = !(edit && state.tab === 'style');
     if (panelFace) panelFace.hidden = !(edit && state.tab === 'face');
+    if (panelEmoji) panelEmoji.hidden = !(edit && state.tab === 'emoji');
     if (panelMore) panelMore.hidden = !(edit && state.tab === 'more');
     if (playgroundCard) playgroundCard.hidden = mode !== 'play';
     if (resultCard) resultCard.hidden = mode !== 'result';
     if (stickyBar) stickyBar.hidden = !edit;
     if (stageChip) stageChip.hidden = !edit;
+    if (edit && typeof updateFxArrows === 'function') setTimeout(updateFxArrows, 30);
     if (tabsEl) {
       Array.prototype.forEach.call(tabsEl.children, function (b) {
         b.setAttribute('aria-pressed', b.getAttribute('data-tab') === state.tab ? 'true' : 'false');
@@ -173,6 +198,12 @@
           fxButtons[k].btn.setAttribute('aria-checked', k === fx.id ? 'true' : 'false');
         });
         updateChrome();
+        if (effectsBox) {
+          effectsBox.scrollTo({
+            left: btn.offsetLeft - effectsBox.clientWidth / 2 + btn.clientWidth / 2,
+            behavior: 'smooth'
+          });
+        }
         renderPreview();
       });
       btn.setAttribute('data-cat', CATEGORIES[fx.id] || 'classic');
@@ -206,6 +237,8 @@
           var show = pair[0] === 'all' || fxButtons[k].btn.getAttribute('data-cat') === pair[0];
           fxButtons[k].btn.style.display = show ? '' : 'none';
         });
+        if (effectsBox) effectsBox.scrollLeft = 0;
+        setTimeout(updateFxArrows, 30);
       });
       catRow.appendChild(btn);
     });
@@ -266,6 +299,13 @@
       base = warped;
     }
     paintInto(preview, base, state.effect);
+    if (state.emojiFx !== 'off' && window.ToonEmoji && preview) {
+      var inst = window.ToonEmoji.makeInstances(state.emojiSel,
+        Number(emojiQty ? emojiQty.value : 12), 424242);
+      window.ToonEmoji.draw(preview.getContext('2d'), preview.width, preview.height,
+        state.emojiPreviewT, state.emojiFx, inst,
+        Number(emojiSize ? emojiSize.value : 64));
+    }
     if (state.manualFaces.length && preview) {
       var ctx = preview.getContext('2d');
       ctx.strokeStyle = '#ff5d8f';
@@ -279,6 +319,109 @@
       ctx.setLineDash([]);
     }
   }
+
+  /* ---------- Emoji tab ---------- */
+
+  function emojiInfoUpdate() {
+    if (emojiInfo) {
+      emojiInfo.textContent = state.emojiSel.length
+        ? state.emojiSel.join(' ') + ' · ' + state.emojiSel.length + ' picked'
+        : 'Tap emojis to pick them.';
+    }
+  }
+
+  function buildEmojiUI() {
+    if (!window.ToonEmoji) return;
+    if (emojiFxRow && !emojiFxRow.children.length) {
+      window.ToonEmoji.effects.forEach(function (fx) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'chip';
+        btn.textContent = fx.name;
+        btn.setAttribute('aria-pressed', state.emojiFx === fx.id ? 'true' : 'false');
+        btn.addEventListener('click', function () {
+          state.emojiFx = fx.id;
+          Array.prototype.forEach.call(emojiFxRow.children, function (b) {
+            b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+          });
+          saveSettings();
+          renderPreview();
+        });
+        emojiFxRow.appendChild(btn);
+      });
+    }
+    if (emojiCatRow && !emojiCatRow.children.length) {
+      window.ToonEmoji.categories.forEach(function (cat) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'chip';
+        btn.textContent = cat.name;
+        btn.setAttribute('aria-pressed', state.emojiCat === cat.id ? 'true' : 'false');
+        btn.addEventListener('click', function () {
+          state.emojiCat = cat.id;
+          Array.prototype.forEach.call(emojiCatRow.children, function (b) {
+            b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+          });
+          renderEmojiGrid();
+        });
+        emojiCatRow.appendChild(btn);
+      });
+    }
+    renderEmojiGrid();
+    emojiInfoUpdate();
+  }
+
+  function renderEmojiGrid() {
+    if (!emojiGrid || !window.ToonEmoji) return;
+    emojiGrid.innerHTML = '';
+    var cat = window.ToonEmoji.categories.filter(function (c) {
+      return c.id === state.emojiCat;
+    })[0] || window.ToonEmoji.categories[0];
+    cat.list.forEach(function (emo) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = emo;
+      btn.setAttribute('aria-pressed',
+        state.emojiSel.indexOf(emo) >= 0 ? 'true' : 'false');
+      btn.addEventListener('click', function () {
+        var i = state.emojiSel.indexOf(emo);
+        if (i >= 0) state.emojiSel.splice(i, 1);
+        else state.emojiSel.push(emo);
+        btn.setAttribute('aria-pressed', i >= 0 ? 'false' : 'true');
+        emojiInfoUpdate();
+        saveSettings();
+        renderPreview();
+      });
+      emojiGrid.appendChild(btn);
+    });
+  }
+
+  on(emojiClear, 'click', function () {
+    state.emojiSel = [];
+    emojiInfoUpdate();
+    renderEmojiGrid();
+    saveSettings();
+    renderPreview();
+  });
+  on(emojiSize, 'input', function () {
+    if (emojiSizeVal) emojiSizeVal.textContent = emojiSize.value;
+    saveSettings();
+    renderPreview();
+  });
+  on(emojiQty, 'input', function () {
+    if (emojiQtyVal) emojiQtyVal.textContent = emojiQty.value;
+    saveSettings();
+    renderPreview();
+  });
+
+  /* animate the emoji layer in the preview while its tab is open */
+  setInterval(function () {
+    if (state.mode === 'edit' && state.tab === 'emoji' &&
+        state.emojiFx !== 'off' && state.previewBase && !state.busy) {
+      state.emojiPreviewT += 0.1;
+      renderPreview();
+    }
+  }, 100);
 
   /* ---------- Face Fun ---------- */
 
@@ -625,19 +768,51 @@
         var img = wctx.getImageData(0, 0, dims.w, dims.h);
         window.ToonFace.warp(img, boxes, state.expr, faceStrengthNum);
         wctx.putImageData(img, 0, 0);
+        if (status && state.paintLabel) {
+          status.textContent = state.paintLabel + ' · ' + boxes.length +
+            (boxes.length === 1 ? ' face' : ' faces') + ' squished 😩';
+        }
       };
       if (state.manualFaces.length && !state.manualIsAuto) {
         applyWarp(manualBoxes(dims.w, dims.h));
         return Promise.resolve();
       }
       return window.ToonFace.detect(work).then(function (found) {
-        if (found && found.length) state.lastFaces = found;
+        if (found && found.length) {
+          /* smooth each face toward its nearest previous box: less jitter */
+          if (state.lastFaces && state.lastFaces.length) {
+            found = found.map(function (b) {
+              var best = null, bestD = Infinity;
+              state.lastFaces.forEach(function (p) {
+                var dx = (b.x + b.w / 2) - (p.x + p.w / 2);
+                var dy = (b.y + b.h / 2) - (p.y + p.h / 2);
+                var d = dx * dx + dy * dy;
+                if (d < bestD) { bestD = d; best = p; }
+              });
+              if (best && bestD < Math.pow(dims.w * 0.35, 2)) {
+                return {
+                  x: b.x * 0.55 + best.x * 0.45,
+                  y: b.y * 0.55 + best.y * 0.45,
+                  w: b.w * 0.55 + best.w * 0.45,
+                  h: b.h * 0.55 + best.h * 0.45
+                };
+              }
+              return b;
+            });
+          }
+          state.lastFaces = found;
+        }
         var boxes = found && found.length ? found
           : state.lastFaces || (state.manualFaces.length ? manualBoxes(dims.w, dims.h) : null);
         applyWarp(boxes);
       });
     }
 
+    var emojiInstances = (state.emojiFx !== 'off' && window.ToonEmoji)
+      ? window.ToonEmoji.makeInstances(state.emojiSel,
+          Number(emojiQty ? emojiQty.value : 12),
+          Math.floor(Math.random() * 1000000000))
+      : [];
     var beatsReady = state.effect === 'party'
       ? analyzeBeats(frameCount)
       : Promise.resolve({ beat: {}, styleFor: null });
@@ -648,9 +823,9 @@
         (function (idx) {
           chain = chain.then(function () {
             if (state.cancelled) throw new Error('cancelled');
-            setProgress(0.7 * idx / frameCount,
-              'Painting frame ' + (idx + 1) + ' of ' + frameCount + ' · ' + effectName(state.effect) +
-              (beats.beat[idx] ? ' · beat! 🥁' : ''));
+            state.paintLabel = 'Painting frame ' + (idx + 1) + ' of ' + frameCount +
+              ' · ' + effectName(state.effect) + (beats.beat[idx] ? ' · beat! 🥁' : '');
+            setProgress(0.7 * idx / frameCount, state.paintLabel);
             return window.ToonVideo.seekTo(worker, Math.min(state.startAt + idx / FPS, Math.max(0, state.rawDuration - 0.05)));
           }).then(function () {
             if (state.cancelled) throw new Error('cancelled');
@@ -675,6 +850,11 @@
               });
               prevPainted = new Uint8ClampedArray(img.data);
               wctx.putImageData(img, 0, 0);
+              if (emojiInstances.length) {
+                window.ToonEmoji.draw(wctx, dims.w, dims.h, idx / FPS,
+                  state.emojiFx, emojiInstances,
+                  Number(emojiSize ? emojiSize.value : 64));
+              }
               if (pctx) pctx.drawImage(work, 0, 0);
               return canvasBlob(work);
             });
@@ -793,6 +973,9 @@
       } else {
         showError(err && err.message ? err.message : 'Stitching broke. Try again.');
         setProgress(0, 'Oops.');
+      }
+      if (state.mode !== 'result') {
+        setMode(state.mode === 'play' ? 'play' : 'edit');
       }
     }).then(function () {
       state.busy = false;
@@ -1166,6 +1349,35 @@
     renderPreview();
   });
 
+  /* ---------- filter scroller arrows ---------- */
+  function updateFxArrows() {
+    if (!effectsBox) return;
+    var max = effectsBox.scrollWidth - effectsBox.clientWidth;
+    if (fxPrev) fxPrev.disabled = effectsBox.scrollLeft <= 4;
+    if (fxNext) fxNext.disabled = effectsBox.scrollLeft >= max - 4;
+  }
+  on(fxPrev, 'click', function () {
+    if (effectsBox) effectsBox.scrollBy({ left: -270, behavior: 'smooth' });
+  });
+  on(fxNext, 'click', function () {
+    if (effectsBox) effectsBox.scrollBy({ left: 270, behavior: 'smooth' });
+  });
+  on(effectsBox, 'scroll', updateFxArrows);
+  function updateExprArrows() {
+    if (!exprRow) return;
+    var max = exprRow.scrollWidth - exprRow.clientWidth;
+    if (exprPrev) exprPrev.disabled = exprRow.scrollLeft <= 4;
+    if (exprNext) exprNext.disabled = exprRow.scrollLeft >= max - 4;
+  }
+  on(exprPrev, 'click', function () {
+    if (exprRow) exprRow.scrollBy({ left: -240, behavior: 'smooth' });
+  });
+  on(exprNext, 'click', function () {
+    if (exprRow) exprRow.scrollBy({ left: 240, behavior: 'smooth' });
+  });
+  on(exprRow, 'scroll', updateExprArrows);
+  window.addEventListener('resize', updateFxArrows);
+
   /* ---------- UX wiring ---------- */
 
   var trimTimer = null;
@@ -1236,5 +1448,7 @@
   restoreSettings();
   buildEffectButtons();
   buildExprButtons();
+  buildEmojiUI();
   updateChrome();
+  setTimeout(updateFxArrows, 60);
 })();

@@ -10,19 +10,14 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="manifest" href="manifest.webmanifest?v=1.4.2">
-<link rel="stylesheet" href="style.css?v=1.4.2">
+<link rel="manifest" href="manifest.webmanifest?v=1.7.0">
+<link rel="stylesheet" href="style.css?v=1.7.0">
 </head>
 <body>
 <main class="shell">
-  <header class="top">
-    <img class="logo" src="icon-192.png" alt="" width="40" height="40">
-    <h1>WobbleToon <span class="ver">v1.4.2</span></h1>
-    <p class="tag">Wobble your face. Toon your video.</p>
-  </header>
-
   <!-- stage: always shows the current visual -->
   <section class="stage" id="stage">
+    <div class="title-overlay"><img src="icon-192.png" alt="" width="22" height="22"> WobbleToon</div>
     <label id="drop" class="drop" for="file">
       <span class="drop-big">🎬 Tap to choose a video</span>
       <span class="drop-small">or drop / paste it here · under 20 seconds is best</span>
@@ -50,6 +45,7 @@
   <nav class="tabs" id="tabs" hidden>
     <button class="tab" data-tab="style" aria-pressed="true" type="button">🎨 Style</button>
     <button class="tab" data-tab="face" aria-pressed="false" type="button">😩 Face</button>
+    <button class="tab" data-tab="emoji" aria-pressed="false" type="button">🎈 Emoji</button>
     <button class="tab" data-tab="more" aria-pressed="false" type="button">⚙️ More</button>
   </nav>
 
@@ -60,35 +56,68 @@
         <div id="catRow" class="tool-row cats" role="group" aria-label="Style categories"></div>
         <button id="surprise" class="chip surprise" type="button">🎲 Surprise</button>
       </div>
-      <div class="style-scroll-wrap">
+      <div class="filter-row">
+        <button id="fxPrev" class="fx-arrow" type="button" aria-label="More filters left">‹</button>
         <div id="effects" class="effects" role="radiogroup" aria-label="Effect"></div>
-        <div class="intensity-rail">
-          <span class="rail-label">💪</span>
-          <input id="strength" type="range" min="0" max="100" value="60" aria-label="Effect strength">
-          <b id="strengthVal">60</b>
-        </div>
+        <button id="fxNext" class="fx-arrow" type="button" aria-label="More filters right">›</button>
       </div>
-      <p class="note">Hold the preview to see the original.</p>
+      <label class="strength-row">
+        <span>💪 Strength</span>
+        <input id="strength" type="range" min="0" max="100" value="60" aria-label="Effect strength">
+        <b id="strengthVal">60</b>
+      </label>
+      <p class="note">Swipe the filters sideways, or tap the arrows. Hold the preview to see the original.</p>
     </div>
 
     <div class="panel" id="panelFace" hidden>
-      <div id="exprRow" class="tool-row" role="radiogroup" aria-label="Expression"></div>
-      <div class="controls">
-        <label class="ctl">
-          <span>Squish strength <b id="faceStrengthVal">70</b></span>
-          <input id="faceStrength" type="range" min="0" max="100" value="70">
-        </label>
-        <label class="ctl">
-          <span>Face size (for tapped faces)</span>
-          <input id="faceSize" type="range" min="8" max="60" value="28">
-        </label>
+      <div class="filter-row expr-wrap">
+        <button id="exprPrev" class="fx-arrow" type="button" aria-label="More expressions left">‹</button>
+        <div id="exprRow" class="expr-scroll" role="radiogroup" aria-label="Expression"></div>
+        <button id="exprNext" class="fx-arrow" type="button" aria-label="More expressions right">›</button>
       </div>
-      <div class="tool-row">
+      <label class="strength-row">
+        <span>😩 Squish</span>
+        <input id="faceStrength" type="range" min="0" max="100" value="70" aria-label="Squish strength">
+        <b id="faceStrengthVal">70</b>
+      </label>
+      <div class="btn-row">
         <button id="findFaces" class="chip" type="button">🔍 Find faces</button>
-        <button id="placeFace" class="chip" aria-pressed="false" type="button">👆 Tap preview to place face</button>
+        <button id="placeFace" class="chip" aria-pressed="false" type="button">👆 Tap to place</button>
         <button id="clearFaces" class="chip" type="button">Clear</button>
       </div>
-      <p id="faceInfo" class="note">1) Pick an expression. 2) Tap Find faces — first time downloads a small face-finder model, then faces are followed automatically. No emoji sticker, the real face gets pinched and stretched. Or tap-place faces yourself.</p>
+      <label class="strength-row">
+        <span>⭕ Face size</span>
+        <input id="faceSize" type="range" min="8" max="60" value="28" aria-label="Face size for tapped faces">
+      </label>
+      <p id="faceInfo" class="note"></p>
+      <details class="help">
+        <summary>How Face Fun works</summary>
+        <p>Pick an expression, then Find faces to preview the squish. When you Make it, faces are found again in every frame — all of them — and squished as they move. First time downloads a small face-finder model; your video stays on this device. Tap-placed faces are static marks instead. No emoji sticker: the real face gets pinched and stretched.</p>
+      </details>
+    </div>
+
+    <div class="panel" id="panelEmoji" hidden>
+      <div id="emojiFxRow" class="tool-row cats" role="radiogroup" aria-label="Emoji effect"></div>
+      <div class="panel-head">
+        <div id="emojiCatRow" class="tool-row cats" role="group" aria-label="Emoji categories"></div>
+        <button id="emojiClear" class="chip" type="button">Clear</button>
+      </div>
+      <div id="emojiGrid" class="emoji-grid" aria-label="Pick emojis"></div>
+      <p id="emojiInfo" class="note"></p>
+      <label class="strength-row">
+        <span>🔎 Size</span>
+        <input id="emojiSize" type="range" min="24" max="140" value="64" aria-label="Emoji size">
+        <b id="emojiSizeVal">64</b>
+      </label>
+      <label class="strength-row">
+        <span>🔢 How many</span>
+        <input id="emojiQty" type="range" min="1" max="40" value="12" aria-label="Emoji quantity">
+        <b id="emojiQtyVal">12</b>
+      </label>
+      <details class="help">
+        <summary>How Emoji works</summary>
+        <p>Pick an effect and tap one or more emojis. They appear randomly through the video with that motion, drawn on top of your cartoon. Size and How many tune the chaos.</p>
+      </details>
     </div>
 
     <div class="panel" id="panelMore" hidden>
@@ -98,28 +127,32 @@
         <span>✂️ Start at <b id="trimVal">0.0s</b> <small>(uses up to 20s from there)</small></span>
         <input id="trim" type="range" min="0" max="0" step="0.5" value="0">
       </label>
-      <div class="controls">
+      <div class="more-grid">
         <label class="ctl">
           <span>Output size</span>
           <select id="size">
-            <option value="480">Small · 480p · faster</option>
-            <option value="720" selected>Big · 720p · sharper</option>
+            <option value="480">Small · 480p</option>
+            <option value="720" selected>Big · 720p</option>
           </select>
         </label>
-        <label class="ctl check">
+        <label class="ctl check chip-toggle">
           <input id="keepSound" type="checkbox" checked>
-          <span>Keep original sound</span>
+          <span>🔊 Keep sound</span>
         </label>
-        <label class="ctl check">
+        <label class="ctl check chip-toggle">
           <input id="playgroundToggle" type="checkbox" checked>
-          <span>🎨 Frame Playground before stitching</span>
+          <span>🎨 Frame Playground</span>
         </label>
-        <label class="ctl check">
+        <label class="ctl check chip-toggle">
           <input id="boomerang" type="checkbox">
-          <span>🪃 Boomerang loop (forward, then backward; no sound)</span>
+          <span>🪃 Boomerang loop</span>
         </label>
       </div>
       <label class="ghost change-video" for="file">🔄 Choose a different video</label>
+      <details class="help">
+        <summary>About these options</summary>
+        <p>Start at picks any 20-second window of a longer video. Frame Playground lets you doodle on frames before stitching. Boomerang plays forward then backward and has no sound. Everything happens on this device; your video is never uploaded.</p>
+      </details>
     </div>
 
     <div class="panel" id="playgroundCard" hidden>
@@ -173,9 +206,10 @@
 <video id="worker" playsinline muted preload="auto" hidden></video>
 <video id="soundSrc" playsinline preload="auto" hidden></video>
 
-<script src="effects.js?v=1.4.2"></script>
-<script src="face.js?v=1.4.2"></script>
-<script src="exporter.js?v=1.4.2"></script>
-<script src="app.js?v=1.4.2"></script>
+<script src="effects.js?v=1.7.0"></script>
+<script src="face.js?v=1.7.0"></script>
+<script src="emoji.js?v=1.7.0"></script>
+<script src="exporter.js?v=1.7.0"></script>
+<script src="app.js?v=1.7.0"></script>
 </body>
 </html>
