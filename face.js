@@ -1,5 +1,5 @@
 /* WobbleToon Face Fun: pinch and stretch real faces into emoji expressions.
-   No emoji is drawn on the face. Each expression is a set of warp ops on
+   Squish first, then optional emoji details drawn on top. Each expression is a set of warp ops on
    estimated feature points (eyes, brows, mouth, chin...) inside the face
    box. Detection uses the browser's built-in FaceDetector when it exists;
    otherwise the user taps where the faces are. All on-device. */
@@ -8,8 +8,8 @@
 
   /* feature points inside a face box, as fractions of width/height */
   var FEATURES = {
-    eyeL: [0.35, 0.42], eyeR: [0.65, 0.42],
-    browL: [0.35, 0.31], browR: [0.65, 0.31],
+    eyeL: [0.30, 0.42], eyeR: [0.70, 0.42],
+    browL: [0.31, 0.31], browR: [0.69, 0.31],
     nose: [0.50, 0.58],
     mouth: [0.50, 0.74], mouthL: [0.35, 0.74], mouthR: [0.65, 0.74],
     cheekL: [0.24, 0.62], cheekR: [0.76, 0.62],
@@ -52,7 +52,7 @@
       ['nose', 'moveX', 0.08, 0.18],
       ['mouth', 'wave', 0.04, 0.55]
     ]},
-    { id: 'angry', emoji: '😠', name: 'Angry', ops: [
+    { id: 'angry', emoji: '😡', name: 'Angry', ops: [
       ['browL', 'moveY', 0.13, 0.17], ['browR', 'moveY', 0.13, 0.17],
       ['browL', 'moveX', 0.08, 0.16], ['browR', 'moveX', -0.08, 0.16],
       ['eyeL', 'scale', 0.63, 0.14], ['eyeR', 'scale', 0.63, 0.14],
@@ -60,7 +60,7 @@
       ['mouthL', 'moveY', 0.08, 0.16], ['mouthR', 'moveY', 0.08, 0.16],
       ['mouth', 'scale', 0.49, 0.15]
     ]},
-    { id: 'cry', emoji: '😢', name: 'Cry', ops: [
+    { id: 'cry', emoji: '😭', name: 'Cry', ops: [
       ['browL', 'moveY', -0.07, 0.15], ['browR', 'moveY', -0.07, 0.15],
       ['browL', 'moveX', 0.07, 0.15], ['browR', 'moveX', -0.07, 0.15],
       ['eyeL', 'moveY', 0.06, 0.15], ['eyeR', 'moveY', 0.06, 0.15],
@@ -250,9 +250,228 @@
     }).catch(function () { return detectMediaPipe(source); });
   }
 
+
+  /* ---------- emoji details drawn on the warped face ---------- */
+
+  function heart(ctx, cx, cy, s, color) {
+    ctx.save();
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy + s * 0.85);
+    ctx.bezierCurveTo(cx - s * 1.3, cy + s * 0.1, cx - s * 0.75, cy - s * 0.95, cx, cy - s * 0.3);
+    ctx.bezierCurveTo(cx + s * 0.75, cy - s * 0.95, cx + s * 1.3, cy + s * 0.1, cx, cy + s * 0.85);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drop(ctx, cx, cy, s, color, angle) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(angle || 0);
+    ctx.translate(-cx, -cy);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - s);
+    ctx.bezierCurveTo(cx + s * 0.75, cy + s * 0.25, cx + s * 0.6, cy + s, cx, cy + s);
+    ctx.bezierCurveTo(cx - s * 0.6, cy + s, cx - s * 0.75, cy + s * 0.25, cx, cy - s);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function hand(ctx, cx, cy, w, flip) {
+    /* simple cartoon hand pressed on a cheek: palm + four fingers */
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(flip, 1);
+    ctx.rotate(0.35);
+    ctx.fillStyle = '#ffcf9e';
+    ctx.strokeStyle = 'rgba(146,84,32,.55)';
+    ctx.lineWidth = Math.max(1.5, w * 0.03);
+    for (var i = 0; i < 4; i++) {
+      var fx = -w * 0.30 + i * w * 0.20;
+      ctx.beginPath();
+      ctx.ellipse(fx, -w * 0.52, w * 0.085, w * 0.30, (i - 1.5) * 0.10, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.ellipse(0, 0, w * 0.42, w * 0.52, 0, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+    ctx.beginPath(); /* thumb */
+    ctx.ellipse(w * 0.42, w * 0.05, w * 0.10, w * 0.26, -0.7, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+
+  function spiral(ctx, cx, cy, r, color) {
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = Math.max(2, r * 0.22);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (var a = 0; a < Math.PI * 5; a += 0.25) {
+      var rr = r * a / (Math.PI * 5);
+      var x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr;
+      if (a === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function star(ctx, cx, cy, r, color) {
+    ctx.save();
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    for (var i = 0; i < 10; i++) {
+      var a = -Math.PI / 2 + i * Math.PI / 5;
+      var rr = i % 2 ? r * 0.45 : r;
+      var x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function details(ctx, boxes, exprId) {
+    if (!ctx || !boxes || !boxes.length) return;
+    boxes.forEach(function (b) {
+      var w = b.w, h = b.h;
+      var P = function (name) {
+        var f = FEATURES[name];
+        return [b.x + f[0] * w, b.y + f[1] * h];
+      };
+      var eyeL = P('eyeL'), eyeR = P('eyeR'), mouth = P('mouth');
+      var cheekL = P('cheekL'), cheekR = P('cheekR');
+      ctx.save();
+      if (exprId === 'cry') {
+        [eyeL, eyeR].forEach(function (eye, side) {
+          var dir = side === 0 ? -1 : 1;
+          ctx.fillStyle = 'rgba(64,164,255,.85)';
+          ctx.beginPath(); /* tear stream */
+          ctx.moveTo(eye[0] - w * 0.07, eye[1]);
+          ctx.quadraticCurveTo(eye[0] + dir * w * 0.16, eye[1] + h * 0.45,
+                               eye[0] + dir * w * 0.20, b.y + h * 1.12);
+          ctx.lineTo(eye[0] + dir * w * 0.34, b.y + h * 1.12);
+          ctx.quadraticCurveTo(eye[0] + dir * w * 0.26, eye[1] + h * 0.42,
+                               eye[0] + w * 0.07, eye[1]);
+          ctx.closePath();
+          ctx.fill();
+          drop(ctx, eye[0] + dir * w * 0.30, eye[1] + h * 0.52, w * 0.055, 'rgba(120,200,255,.95)');
+          drop(ctx, eye[0] + dir * w * 0.16, eye[1] + h * 0.78, w * 0.045, 'rgba(120,200,255,.9)');
+        });
+      } else if (exprId === 'love') {
+        heart(ctx, eyeL[0], eyeL[1], w * 0.13, '#ff2e63');
+        heart(ctx, eyeR[0], eyeR[1], w * 0.13, '#ff2e63');
+        ctx.fillStyle = 'rgba(255,120,160,.45)';
+        [cheekL, cheekR].forEach(function (c) {
+          ctx.beginPath();
+          ctx.ellipse(c[0], c[1], w * 0.13, h * 0.07, 0, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        heart(ctx, b.x + w * 1.02, b.y + h * 0.18, w * 0.07, 'rgba(255,46,99,.85)');
+      } else if (exprId === 'scream') {
+        ctx.fillStyle = 'rgba(70,110,255,.38)';
+        ctx.beginPath(); /* blue shade over upper face, drippy edge */
+        ctx.ellipse(b.x + w / 2, b.y + h * 0.30, w * 0.52, h * 0.34, 0, Math.PI, 0);
+        var drips = 7;
+        for (var i = drips; i >= 0; i--) {
+          var dx = b.x + w * 0.02 + (w * 0.96) * i / drips;
+          var dy = b.y + h * (0.30 + (i % 2 ? 0.13 : 0.05));
+          ctx.lineTo(dx, dy);
+        }
+        ctx.closePath();
+        ctx.fill();
+        hand(ctx, cheekL[0] - w * 0.06, cheekL[1] + h * 0.10, w * 0.34, 1);
+        hand(ctx, cheekR[0] + w * 0.06, cheekR[1] + h * 0.10, w * 0.34, -1);
+      } else if (exprId === 'angry') {
+        ctx.fillStyle = 'rgba(255,45,30,.42)';
+        ctx.beginPath();
+        ctx.ellipse(b.x + w / 2, b.y + h / 2, w * 0.54, h * 0.56, 0, 0, Math.PI * 2);
+        ctx.fill();
+        /* 💢 vein on forehead */
+        ctx.strokeStyle = '#d90429';
+        ctx.lineWidth = Math.max(2.5, w * 0.045);
+        ctx.lineCap = 'round';
+        var vx = b.x + w * 0.78, vy = b.y + h * 0.16, vr = w * 0.09;
+        [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (q) {
+          ctx.beginPath();
+          ctx.moveTo(vx + q[0] * vr * 0.25, vy + q[1] * vr * 0.25);
+          ctx.quadraticCurveTo(vx + q[0] * vr * 1.1, vy + q[1] * vr * 0.35,
+                               vx + q[0] * vr * 0.95, vy + q[1] * vr * 1.05);
+          ctx.stroke();
+        });
+        ctx.fillStyle = 'rgba(255,255,255,.75)';
+        [[-0.08, 0.02], [1.08, 0.02]].forEach(function (s) {
+          ctx.beginPath();
+          ctx.arc(b.x + w * s[0], b.y + h * s[1], w * 0.09, 0, Math.PI * 2);
+          ctx.arc(b.x + w * (s[0] + (s[0] < 0.5 ? -0.07 : 0.07)), b.y - h * 0.05, w * 0.07, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      } else if (exprId === 'weary') {
+        ctx.fillStyle = 'rgba(120,80,200,.35)';
+        [eyeL, eyeR].forEach(function (eye) {
+          ctx.beginPath();
+          ctx.ellipse(eye[0], eye[1] + h * 0.10, w * 0.13, h * 0.055, 0, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        drop(ctx, b.x - w * 0.06, b.y + h * 0.20, w * 0.065, 'rgba(120,200,255,.95)', 2.25);
+        drop(ctx, b.x + w * 1.06, b.y + h * 0.28, w * 0.055, 'rgba(120,200,255,.9)', -2.25);
+      } else if (exprId === 'surprised') {
+        drop(ctx, b.x - w * 0.07, b.y + h * 0.18, w * 0.065, 'rgba(120,200,255,.95)', 2.25);
+        drop(ctx, b.x + w * 1.07, b.y + h * 0.24, w * 0.055, 'rgba(120,200,255,.9)', -2.25);
+        ctx.fillStyle = '#ffb703';
+        ctx.font = '900 ' + Math.round(w * 0.30) + 'px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('!', b.x - w * 0.14, b.y + h * 0.34);
+        ctx.fillText('!', b.x + w * 1.14, b.y + h * 0.34);
+      } else if (exprId === 'wink' || exprId === 'zany') {
+        ctx.fillStyle = '#ff6b9d'; /* tongue */
+        ctx.strokeStyle = 'rgba(190,40,90,.6)';
+        ctx.lineWidth = Math.max(1.5, w * 0.02);
+        ctx.beginPath();
+        ctx.ellipse(mouth[0] + w * 0.05, mouth[1] + h * 0.13, w * 0.11, h * 0.13, 0.25, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(mouth[0] + w * 0.05, mouth[1] + h * 0.04);
+        ctx.lineTo(mouth[0] + w * 0.08, mouth[1] + h * 0.22);
+        ctx.stroke();
+        if (exprId === 'zany') {
+          star(ctx, b.x - w * 0.06, b.y + h * 0.14, w * 0.09, '#ffd166');
+          star(ctx, b.x + w * 1.06, b.y + h * 0.22, w * 0.07, '#ffd166');
+        }
+      } else if (exprId === 'woozy') {
+        spiral(ctx, eyeL[0], eyeL[1], w * 0.11, '#5a189a');
+        spiral(ctx, eyeR[0], eyeR[1], w * 0.11, '#5a189a');
+        ctx.strokeStyle = 'rgba(120,200,255,.9)';
+        ctx.lineWidth = Math.max(2, w * 0.025);
+        [[-0.08, 0.10, 0.06], [1.08, 0.02, 0.08], [1.14, 0.20, 0.05]].forEach(function (s) {
+          ctx.beginPath();
+          ctx.arc(b.x + w * s[0], b.y + h * s[1], w * s[2], 0, Math.PI * 2);
+          ctx.stroke();
+        });
+      } else if (exprId === 'sleepy') {
+        ctx.fillStyle = '#4361ee';
+        ctx.textAlign = 'left';
+        [['Z', 0.92, 0.30, 0.16], ['Z', 1.06, 0.16, 0.22], ['Z', 1.24, -0.02, 0.30]]
+          .forEach(function (z) {
+            ctx.font = '900 ' + Math.round(w * z[3]) + 'px system-ui, sans-serif';
+            ctx.fillText(z[0], b.x + w * z[1], b.y + h * z[2]);
+          });
+        ctx.strokeStyle = 'rgba(150,210,255,.95)'; /* snot bubble */
+        ctx.fillStyle = 'rgba(180,225,255,.35)';
+        ctx.lineWidth = Math.max(2, w * 0.025);
+        ctx.beginPath();
+        ctx.arc(b.x + w * 0.60, b.y + h * 0.62, w * 0.09, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+      }
+      ctx.restore();
+    });
+  }
+
   var api = {
     expressions: EXPRESSIONS,
     warp: warp,
+    details: details,
     detect: detect,
     detectorSupported: detectorSupported
   };

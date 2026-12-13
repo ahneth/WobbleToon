@@ -1,4 +1,4 @@
-WobbleToon v1.7.1 — Wobble your face. Toon your video.
+WobbleToon v1.9.1 — Wobble your face. Toon your video.
 ============================
 
 Pick a short video (under 20 seconds is best; longer videos use the
@@ -39,6 +39,15 @@ Updates: sw.js is a service worker. When online it always fetches
 the newest release and refreshes the installed app automatically;
 offline it serves the cached copy. Bump VERSION in sw.js together
 with the ?v= strings in index.html on every release.
+
+Photos: pick many photos instead of a video. In the More tab,
+reorder them (tap one, then Move), remove or add more, and set
+seconds per photo (0.3-3s). Styles, Face Fun and Emoji effects
+apply; the slideshow video is silent.
+
+Add details (Face tab, on by default): after the squish, draws the
+emoji bits on each face - tear streams, heart eyes, blue shade and
+hands on cheeks, red angry face, tongue, spirals, Zzz and more.
 
 Find faces: browsers with a built-in face finder use it; others
 (Chrome on Android) download a small MediaPipe face model once from

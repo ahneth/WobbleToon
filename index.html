@@ -10,8 +10,8 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="manifest" href="manifest.webmanifest?v=1.7.1">
-<link rel="stylesheet" href="style.css?v=1.7.1">
+<link rel="manifest" href="manifest.webmanifest?v=1.9.1">
+<link rel="stylesheet" href="style.css?v=1.9.1">
 </head>
 <body>
 <main class="shell">
@@ -19,11 +19,11 @@
   <section class="stage" id="stage">
     <div class="title-overlay"><img src="icon-192.png" alt="" width="22" height="22"> WobbleToon</div>
     <label id="drop" class="drop" for="file">
-      <span class="drop-big">🎬 Tap to choose a video</span>
-      <span class="drop-small">or drop / paste it here · under 20 seconds is best</span>
+      <span class="drop-big">🎬 Tap to choose a video or photos</span>
+      <span class="drop-small">or drop / paste here · video under 20s, or many photos</span>
       <span class="drop-small">🔒 never leaves this device</span>
     </label>
-    <input id="file" type="file" accept="video/*" hidden>
+    <input id="file" type="file" accept="video/*,image/*" multiple hidden>
     <canvas id="preview" class="stage-media" hidden></canvas>
     <canvas id="playCanvas" class="stage-media play-canvas" hidden></canvas>
     <video id="result" class="stage-media" controls playsinline loop hidden></video>
@@ -84,6 +84,7 @@
         <button id="findFaces" class="chip" type="button">🔍 Find faces</button>
         <button id="placeFace" class="chip" aria-pressed="false" type="button">👆 Tap to place</button>
         <button id="clearFaces" class="chip" type="button">Clear</button>
+        <button id="addDetails" class="chip sel" aria-pressed="true" type="button">✨ Add details</button>
       </div>
       <label class="strength-row">
         <span>⭕ Face size</span>
@@ -92,7 +93,7 @@
       <p id="faceInfo" class="note"></p>
       <details class="help">
         <summary>How Face Fun works</summary>
-        <p>Pick an expression, then Find faces to preview the squish. When you Make it, faces are found again in every frame — all of them — and squished as they move. First time downloads a small face-finder model; your video stays on this device. Tap-placed faces are static marks instead. No emoji sticker: the real face gets pinched and stretched.</p>
+        <p>Pick an expression, then Find faces to preview the squish. When you Make it, faces are found again in every frame — all of them — and squished as they move. First time downloads a small face-finder model; your video stays on this device. Tap-placed faces are static marks instead. The real face gets pinched and stretched; ✨ Add details also draws the emoji bits — 😭 tear streams, 😍 heart eyes, 😱 blue shade and hands on cheeks, 😡 red face.</p>
       </details>
     </div>
 
@@ -127,6 +128,21 @@
         <span>✂️ Start at <b id="trimVal">0.0s</b> <small>(uses up to 20s from there)</small></span>
         <input id="trim" type="range" min="0" max="0" step="0.5" value="0">
       </label>
+      <div id="photoWrap" hidden>
+        <div id="photoStrip" class="photo-strip" aria-label="Your photos in order"></div>
+        <div class="btn-row">
+          <button id="photoLeft" class="chip" type="button">‹ Move</button>
+          <button id="photoRight" class="chip" type="button">Move ›</button>
+          <button id="photoRemove" class="chip" type="button">✕ Remove</button>
+          <label class="chip add-photo" for="addPhotos">＋ Add</label>
+        </div>
+        <input id="addPhotos" type="file" accept="image/*" multiple hidden>
+        <label class="strength-row">
+          <span>⏱ Seconds / photo</span>
+          <input id="secPerPhoto" type="range" min="0.3" max="3" step="0.1" value="1" aria-label="Seconds per photo">
+          <b id="secPerPhotoVal">1.0s</b>
+        </label>
+      </div>
       <div class="more-grid">
         <label class="ctl">
           <span>Output size</span>
@@ -148,7 +164,7 @@
           <span>🪃 Boomerang loop</span>
         </label>
       </div>
-      <label class="ghost change-video" for="file">🔄 Choose a different video</label>
+      <label class="ghost change-video" for="file">🔄 Choose a different video / photos</label>
       <details class="help">
         <summary>About these options</summary>
         <p>Start at picks any 20-second window of a longer video. Frame Playground lets you doodle on frames before stitching. Boomerang plays forward then backward and has no sound. Everything happens on this device; your video is never uploaded.</p>
@@ -206,10 +222,10 @@
 <video id="worker" playsinline muted preload="auto" hidden></video>
 <video id="soundSrc" playsinline preload="auto" hidden></video>
 
-<script src="effects.js?v=1.7.1"></script>
-<script src="face.js?v=1.7.1"></script>
-<script src="emoji.js?v=1.7.1"></script>
-<script src="exporter.js?v=1.7.1"></script>
-<script src="app.js?v=1.7.1"></script>
+<script src="effects.js?v=1.9.1"></script>
+<script src="face.js?v=1.9.1"></script>
+<script src="emoji.js?v=1.9.1"></script>
+<script src="exporter.js?v=1.9.1"></script>
+<script src="app.js?v=1.9.1"></script>
 </body>
 </html>
