@@ -1,4 +1,4 @@
-WobbleToon v1.7.0 — Wobble your face. Toon your video.
+WobbleToon v1.7.1 — Wobble your face. Toon your video.
 ============================
 
 Pick a short video (under 20 seconds is best; longer videos use the
@@ -34,6 +34,11 @@ static marks. Find faces only previews the middle frame.
 
 Filters: horizontal side-scrolling row with arrow buttons at both
 ends; strength is a horizontal bar below the filters.
+
+Updates: sw.js is a service worker. When online it always fetches
+the newest release and refreshes the installed app automatically;
+offline it serves the cached copy. Bump VERSION in sw.js together
+with the ?v= strings in index.html on every release.
 
 Find faces: browsers with a built-in face finder use it; others
 (Chrome on Android) download a small MediaPipe face model once from
