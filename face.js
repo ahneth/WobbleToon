@@ -348,24 +348,24 @@
           var dir = side === 0 ? -1 : 1;
           ctx.fillStyle = 'rgba(64,164,255,.85)';
           ctx.beginPath(); /* tear stream */
-          ctx.moveTo(eye[0] - w * 0.07, eye[1]);
+          ctx.moveTo(eye[0] - w * 0.10, eye[1]);
           ctx.quadraticCurveTo(eye[0] + dir * w * 0.16, eye[1] + h * 0.45,
                                eye[0] + dir * w * 0.20, b.y + h * 1.12);
-          ctx.lineTo(eye[0] + dir * w * 0.34, b.y + h * 1.12);
+          ctx.lineTo(eye[0] + dir * w * 0.40, b.y + h * 1.12);
           ctx.quadraticCurveTo(eye[0] + dir * w * 0.26, eye[1] + h * 0.42,
-                               eye[0] + w * 0.07, eye[1]);
+                               eye[0] + w * 0.10, eye[1]);
           ctx.closePath();
           ctx.fill();
           drop(ctx, eye[0] + dir * w * 0.30, eye[1] + h * 0.52, w * 0.055, 'rgba(120,200,255,.95)');
           drop(ctx, eye[0] + dir * w * 0.16, eye[1] + h * 0.78, w * 0.045, 'rgba(120,200,255,.9)');
         });
       } else if (exprId === 'love') {
-        heart(ctx, eyeL[0], eyeL[1], w * 0.13, '#ff2e63');
-        heart(ctx, eyeR[0], eyeR[1], w * 0.13, '#ff2e63');
+        heart(ctx, eyeL[0], eyeL[1], w * 0.17, '#ff2e63');
+        heart(ctx, eyeR[0], eyeR[1], w * 0.17, '#ff2e63');
         ctx.fillStyle = 'rgba(255,120,160,.45)';
         [cheekL, cheekR].forEach(function (c) {
           ctx.beginPath();
-          ctx.ellipse(c[0], c[1], w * 0.13, h * 0.07, 0, 0, Math.PI * 2);
+          ctx.ellipse(c[0], c[1], w * 0.16, h * 0.08, 0, 0, Math.PI * 2);
           ctx.fill();
         });
         heart(ctx, b.x + w * 1.02, b.y + h * 0.18, w * 0.07, 'rgba(255,46,99,.85)');
@@ -381,8 +381,8 @@
         }
         ctx.closePath();
         ctx.fill();
-        hand(ctx, cheekL[0] - w * 0.06, cheekL[1] + h * 0.10, w * 0.34, 1);
-        hand(ctx, cheekR[0] + w * 0.06, cheekR[1] + h * 0.10, w * 0.34, -1);
+        hand(ctx, cheekL[0] - w * 0.06, cheekL[1] + h * 0.10, w * 0.42, 1);
+        hand(ctx, cheekR[0] + w * 0.06, cheekR[1] + h * 0.10, w * 0.42, -1);
       } else if (exprId === 'angry') {
         ctx.fillStyle = 'rgba(255,45,30,.42)';
         ctx.beginPath();
@@ -390,7 +390,7 @@
         ctx.fill();
         /* 💢 vein on forehead */
         ctx.strokeStyle = '#d90429';
-        ctx.lineWidth = Math.max(2.5, w * 0.045);
+        ctx.lineWidth = w * 0.05;
         ctx.lineCap = 'round';
         var vx = b.x + w * 0.78, vy = b.y + h * 0.16, vr = w * 0.09;
         [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (q) {
@@ -429,7 +429,7 @@
         ctx.strokeStyle = 'rgba(190,40,90,.6)';
         ctx.lineWidth = Math.max(1.5, w * 0.02);
         ctx.beginPath();
-        ctx.ellipse(mouth[0] + w * 0.05, mouth[1] + h * 0.13, w * 0.11, h * 0.13, 0.25, 0, Math.PI * 2);
+        ctx.ellipse(mouth[0] + w * 0.05, mouth[1] + h * 0.15, w * 0.14, h * 0.16, 0.25, 0, Math.PI * 2);
         ctx.fill(); ctx.stroke();
         ctx.beginPath();
         ctx.moveTo(mouth[0] + w * 0.05, mouth[1] + h * 0.04);
@@ -440,10 +440,10 @@
           star(ctx, b.x + w * 1.06, b.y + h * 0.22, w * 0.07, '#ffd166');
         }
       } else if (exprId === 'woozy') {
-        spiral(ctx, eyeL[0], eyeL[1], w * 0.11, '#5a189a');
-        spiral(ctx, eyeR[0], eyeR[1], w * 0.11, '#5a189a');
+        spiral(ctx, eyeL[0], eyeL[1], w * 0.145, '#5a189a');
+        spiral(ctx, eyeR[0], eyeR[1], w * 0.145, '#5a189a');
         ctx.strokeStyle = 'rgba(120,200,255,.9)';
-        ctx.lineWidth = Math.max(2, w * 0.025);
+        ctx.lineWidth = w * 0.03;
         [[-0.08, 0.10, 0.06], [1.08, 0.02, 0.08], [1.14, 0.20, 0.05]].forEach(function (s) {
           ctx.beginPath();
           ctx.arc(b.x + w * s[0], b.y + h * s[1], w * s[2], 0, Math.PI * 2);
@@ -459,7 +459,7 @@
           });
         ctx.strokeStyle = 'rgba(150,210,255,.95)'; /* snot bubble */
         ctx.fillStyle = 'rgba(180,225,255,.35)';
-        ctx.lineWidth = Math.max(2, w * 0.025);
+        ctx.lineWidth = w * 0.03;
         ctx.beginPath();
         ctx.arc(b.x + w * 0.60, b.y + h * 0.62, w * 0.09, 0, Math.PI * 2);
         ctx.fill(); ctx.stroke();

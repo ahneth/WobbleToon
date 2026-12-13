@@ -435,3 +435,23 @@ html, body { height: 100%; overflow: hidden; }
   color: #fff; font-size: 11px; font-weight: 900; border-radius: 6px; padding: 1px 5px;
 }
 .add-photo { display: flex; align-items: center; justify-content: center; cursor: pointer; }
+
+/* ---- v1.9.2 Make bar can never sink below the screen ---- */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100dvh; max-height: 100dvh; overflow: hidden; }
+body { min-height: 0; }
+.shell {
+  height: 100dvh; max-height: 100dvh; min-height: 0;
+  overflow: hidden;
+}
+.stage { flex: 0 0 auto; }
+.tabs { flex: 0 0 auto; }
+.panels { flex: 1 1 auto; min-height: 0; overflow: hidden; }
+.panel { min-height: 0; overflow-y: auto; }
+.panel > .emoji-grid {
+  flex: 1 1 auto; min-height: 64px; overflow-y: auto;
+}
+.sticky-bar {
+  flex: 0 0 auto; position: relative; z-index: 10;
+  margin-bottom: env(safe-area-inset-bottom);
+}
