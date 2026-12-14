@@ -77,6 +77,13 @@
     if (barFill) barFill.style.width = Math.round(Math.max(0, Math.min(1, frac)) * 100) + '%';
     if (status && text) status.textContent = text;
   }
+  function stamp() {
+    var d = new Date();
+    var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return '_' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) +
+      '_' + p(d.getHours()) + p(d.getMinutes());
+  }
+
   function fmtSize(bytes) {
     if (bytes > 1048576) return (bytes / 1048576).toFixed(1) + ' MB';
     return Math.max(1, Math.round(bytes / 1024)) + ' KB';
@@ -1181,14 +1188,14 @@
             files: [new File([out.blob], 'wobbletoon.' + out.ext, { type: out.blob.type })]
           }));
         } catch (err) { canShare = false; }
-        shareBtn.hidden = !canShare;
+        shareBtn.hidden = false;
       }
       if (state.resultUrl) URL.revokeObjectURL(state.resultUrl);
       state.resultUrl = URL.createObjectURL(out.blob);
       if (resultVideo) resultVideo.src = state.resultUrl;
       if (download) {
         download.href = state.resultUrl;
-        download.download = 'wobbletoon-' + state.effect + '.' + out.ext;
+        download.download = 'wobbletoon-' + state.effect + stamp() + '.' + out.ext;
         download.textContent = 'Download video (' + out.ext.toUpperCase() + ')';
       }
       if (resultInfo) {
@@ -1555,7 +1562,7 @@
         if (!blob) return;
         var a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
-        a.download = 'wobbletoon-comic.png';
+        a.download = 'wobbletoon-comic' + stamp() + '.png';
         a.click();
         setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
       }, 'image/png');
@@ -1666,11 +1673,26 @@
   on(stickyMake, 'click', make);
 
   on(shareBtn, 'click', function () {
-    if (!state.resultBlob || !navigator.share) return;
-    var file = new File([state.resultBlob],
-      'wobbletoon-' + state.effect + '.' + state.resultExt,
-      { type: state.resultBlob.type });
-    navigator.share({ files: [file], title: 'WobbleToon' }).catch(function () {});
+    if (!state.resultBlob) return;
+    var name = 'wobbletoon-' + state.effect + stamp() + '.' + state.resultExt;
+    var fallback = function () {
+      var a = document.createElement('a');
+      a.href = state.resultUrl || URL.createObjectURL(state.resultBlob);
+      a.download = name;
+      a.click();
+      if (shareBtn) {
+        var old = shareBtn.textContent;
+        shareBtn.textContent = "Sharing isn't allowed here — downloaded instead 📥";
+        setTimeout(function () { shareBtn.textContent = old; }, 3500);
+      }
+    };
+    if (!navigator.share) { fallback(); return; }
+    var file = new File([state.resultBlob], name, { type: state.resultBlob.type });
+    if (navigator.canShare && !navigator.canShare({ files: [file] })) { fallback(); return; }
+    navigator.share({ files: [file], title: 'WobbleToon' }).catch(function (err) {
+      if (err && err.name === 'AbortError') return; /* user cancelled */
+      fallback();
+    });
   });
 
   [strength, faceStrength, sizeSel, keepSound, playgroundToggle, boomerangToggle]

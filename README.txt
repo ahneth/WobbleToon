@@ -1,4 +1,4 @@
-WobbleToon v1.9.4 — Wobble your face. Toon your video.
+WobbleToon v1.10.1 — Wobble your face. Toon your video.
 ============================
 
 Pick a short video (under 20 seconds is best; longer videos use the

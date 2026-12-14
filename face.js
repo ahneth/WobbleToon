@@ -346,18 +346,52 @@
       if (exprId === 'cry') {
         [eyeL, eyeR].forEach(function (eye, side) {
           var dir = side === 0 ? -1 : 1;
-          ctx.fillStyle = 'rgba(64,164,255,.85)';
-          ctx.beginPath(); /* tear stream */
-          ctx.moveTo(eye[0] - w * 0.10, eye[1]);
-          ctx.quadraticCurveTo(eye[0] + dir * w * 0.16, eye[1] + h * 0.45,
-                               eye[0] + dir * w * 0.20, b.y + h * 1.12);
-          ctx.lineTo(eye[0] + dir * w * 0.40, b.y + h * 1.12);
-          ctx.quadraticCurveTo(eye[0] + dir * w * 0.26, eye[1] + h * 0.42,
-                               eye[0] + w * 0.10, eye[1]);
+          var topY = eye[1] + h * 0.02;
+          var botY = b.y + h * 1.14;
+          var halfW = w * 0.085;
+          var cxAt = function (t) {
+            return eye[0] + dir * w * 0.10 * t + Math.sin(t * Math.PI * 3.2 + side * 1.7) * w * 0.018;
+          };
+          var edge = function (sign) {
+            var pts = [];
+            for (var i = 0; i <= 24; i++) {
+              var t = i / 24;
+              var widen = halfW * (0.75 + 0.45 * t) *
+                (1 + 0.22 * Math.sin(t * Math.PI * 5 + side * 2.1));
+              pts.push([cxAt(t) + sign * widen, topY + (botY - topY) * t]);
+            }
+            return pts;
+          };
+          var left = edge(-1), right = edge(1);
+          var grad = ctx.createLinearGradient(eye[0] - halfW * 1.6, 0, eye[0] + halfW * 1.6, 0);
+          grad.addColorStop(0, 'rgba(30,110,230,.88)');
+          grad.addColorStop(0.35, 'rgba(90,180,255,.92)');
+          grad.addColorStop(0.55, 'rgba(190,235,255,.95)');
+          grad.addColorStop(0.75, 'rgba(90,180,255,.92)');
+          grad.addColorStop(1, 'rgba(30,110,230,.88)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(left[0][0], left[0][1]);
+          left.forEach(function (p) { ctx.lineTo(p[0], p[1]); });
+          /* rounded bottom */
+          ctx.quadraticCurveTo(cxAt(1), botY + h * 0.05, right[24][0], right[24][1]);
+          for (var i = 24; i >= 0; i--) ctx.lineTo(right[i][0], right[i][1]);
           ctx.closePath();
           ctx.fill();
-          drop(ctx, eye[0] + dir * w * 0.30, eye[1] + h * 0.52, w * 0.055, 'rgba(120,200,255,.95)');
-          drop(ctx, eye[0] + dir * w * 0.16, eye[1] + h * 0.78, w * 0.045, 'rgba(120,200,255,.9)');
+          /* bright water highlight stripe */
+          ctx.strokeStyle = 'rgba(255,255,255,.75)';
+          ctx.lineWidth = w * 0.028;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          for (var j = 2; j <= 22; j++) {
+            var t2 = j / 24;
+            var hx = cxAt(t2) - halfW * 0.35;
+            var hy = topY + (botY - topY) * t2;
+            if (j === 2) ctx.moveTo(hx, hy); else ctx.lineTo(hx, hy);
+          }
+          ctx.stroke();
+          drop(ctx, cxAt(1) + dir * w * 0.10, botY + h * 0.06, w * 0.05, 'rgba(120,200,255,.95)');
+          drop(ctx, cxAt(0.55) + dir * w * 0.16, topY + (botY - topY) * 0.62, w * 0.04, 'rgba(150,215,255,.9)');
         });
       } else if (exprId === 'love') {
         heart(ctx, eyeL[0], eyeL[1] - h * 0.045, w * 0.20, '#ff2e63');
