@@ -1,4 +1,4 @@
-WobbleToon v1.9.2 — Wobble your face. Toon your video.
+WobbleToon v1.9.3 — Wobble your face. Toon your video.
 ============================
 
 Pick a short video (under 20 seconds is best; longer videos use the
@@ -46,8 +46,8 @@ seconds per photo (0.3-3s). Styles, Face Fun and Emoji effects
 apply; the slideshow video is silent.
 
 Add details (Face tab, on by default): after the squish, draws the
-emoji bits on each face - tear streams, heart eyes, blue shade and
-hands on cheeks, red angry face, tongue, spirals, Zzz and more.
+emoji bits on each face - tear streams, heart eyes, blue shade (soft faded edge) and
+red angry face, tongue, spirals, Zzz and more.
 
 Find faces: browsers with a built-in face finder use it; others
 (Chrome on Android) download a small MediaPipe face model once from

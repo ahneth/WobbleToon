@@ -455,3 +455,23 @@ body { min-height: 0; }
   flex: 0 0 auto; position: relative; z-index: 10;
   margin-bottom: env(safe-area-inset-bottom);
 }
+
+/* ---- v1.9.3 compact panels: Make bar always fully visible ---- */
+.expr-wrap { height: 58px; }
+.expr-scroll .expr-btn { padding: 6px 12px; font-size: 14px; }
+.btn-row { margin-top: 8px; }
+.btn-row .chip { padding: 9px 4px; font-size: 14px; }
+.strength-row { margin-top: 8px; padding: 6px 12px; }
+.panel .note { font-size: 12.5px; line-height: 1.35; }
+.help { padding-top: 6px; }
+.help summary { padding: 4px 2px; }
+@media (max-height: 760px) {
+  .stage { height: 36dvh; }
+  .tab { padding: 8px 4px; }
+  .expr-wrap { height: 52px; }
+  .sticky-bar button { padding: 10px 18px; font-size: 16px; }
+}
+@media (max-height: 660px) {
+  .stage { height: 32dvh; min-height: 160px; }
+  .panel .note { display: none; }
+}

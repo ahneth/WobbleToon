@@ -360,8 +360,8 @@
           drop(ctx, eye[0] + dir * w * 0.16, eye[1] + h * 0.78, w * 0.045, 'rgba(120,200,255,.9)');
         });
       } else if (exprId === 'love') {
-        heart(ctx, eyeL[0], eyeL[1], w * 0.17, '#ff2e63');
-        heart(ctx, eyeR[0], eyeR[1], w * 0.17, '#ff2e63');
+        heart(ctx, eyeL[0], eyeL[1] - h * 0.045, w * 0.20, '#ff2e63');
+        heart(ctx, eyeR[0], eyeR[1] - h * 0.045, w * 0.20, '#ff2e63');
         ctx.fillStyle = 'rgba(255,120,160,.45)';
         [cheekL, cheekR].forEach(function (c) {
           ctx.beginPath();
@@ -370,19 +370,18 @@
         });
         heart(ctx, b.x + w * 1.02, b.y + h * 0.18, w * 0.07, 'rgba(255,46,99,.85)');
       } else if (exprId === 'scream') {
-        ctx.fillStyle = 'rgba(70,110,255,.38)';
-        ctx.beginPath(); /* blue shade over upper face, drippy edge */
-        ctx.ellipse(b.x + w / 2, b.y + h * 0.30, w * 0.52, h * 0.34, 0, Math.PI, 0);
-        var drips = 7;
-        for (var i = drips; i >= 0; i--) {
-          var dx = b.x + w * 0.02 + (w * 0.96) * i / drips;
-          var dy = b.y + h * (0.30 + (i % 2 ? 0.13 : 0.05));
-          ctx.lineTo(dx, dy);
-        }
-        ctx.closePath();
+        /* blue shade over upper face, edges fade out softly */
+        var grad = ctx.createRadialGradient(
+          b.x + w / 2, b.y + h * 0.16, w * 0.08,
+          b.x + w / 2, b.y + h * 0.30, w * 0.62);
+        grad.addColorStop(0, 'rgba(70,110,255,.50)');
+        grad.addColorStop(0.55, 'rgba(70,110,255,.34)');
+        grad.addColorStop(0.85, 'rgba(70,110,255,.12)');
+        grad.addColorStop(1, 'rgba(70,110,255,0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.ellipse(b.x + w / 2, b.y + h * 0.30, w * 0.62, h * 0.44, 0, 0, Math.PI * 2);
         ctx.fill();
-        hand(ctx, cheekL[0] - w * 0.06, cheekL[1] + h * 0.10, w * 0.42, 1);
-        hand(ctx, cheekR[0] + w * 0.06, cheekR[1] + h * 0.10, w * 0.42, -1);
       } else if (exprId === 'angry') {
         ctx.fillStyle = 'rgba(255,45,30,.42)';
         ctx.beginPath();
@@ -425,16 +424,26 @@
         ctx.fillText('!', b.x - w * 0.14, b.y + h * 0.34);
         ctx.fillText('!', b.x + w * 1.14, b.y + h * 0.34);
       } else if (exprId === 'wink' || exprId === 'zany') {
-        ctx.fillStyle = '#ff6b9d'; /* tongue */
+        ctx.fillStyle = '#ff6b9d'; /* tongue: flat top, rounded bottom */
         ctx.strokeStyle = 'rgba(190,40,90,.6)';
-        ctx.lineWidth = Math.max(1.5, w * 0.02);
+        ctx.lineWidth = w * 0.022;
+        var tx = mouth[0] + w * 0.04, ty = mouth[1] + h * 0.015;
+        var tw = w * 0.15, th = h * 0.24;
+        ctx.save();
+        ctx.translate(tx, ty);
+        ctx.rotate(0.12);
         ctx.beginPath();
-        ctx.ellipse(mouth[0] + w * 0.05, mouth[1] + h * 0.15, w * 0.14, h * 0.16, 0.25, 0, Math.PI * 2);
+        ctx.moveTo(-tw, 0);
+        ctx.lineTo(tw, 0);                       /* flat top at the mouth */
+        ctx.bezierCurveTo(tw, th * 0.55, tw * 0.72, th, 0, th);
+        ctx.bezierCurveTo(-tw * 0.72, th, -tw, th * 0.55, -tw, 0);
+        ctx.closePath();
         ctx.fill(); ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(mouth[0] + w * 0.05, mouth[1] + h * 0.04);
-        ctx.lineTo(mouth[0] + w * 0.08, mouth[1] + h * 0.22);
+        ctx.beginPath();                          /* centre groove */
+        ctx.moveTo(0, th * 0.16);
+        ctx.quadraticCurveTo(w * 0.012, th * 0.55, 0, th * 0.86);
         ctx.stroke();
+        ctx.restore();
         if (exprId === 'zany') {
           star(ctx, b.x - w * 0.06, b.y + h * 0.14, w * 0.09, '#ffd166');
           star(ctx, b.x + w * 1.06, b.y + h * 0.22, w * 0.07, '#ffd166');

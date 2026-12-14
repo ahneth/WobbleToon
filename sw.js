@@ -1,7 +1,7 @@
 /* WobbleToon service worker: always fetch the newest release when
    online, fall back to the cached copy offline. Bump VERSION with
    every release (it must match the ?v= strings in index.html). */
-var VERSION = '1.9.2';
+var VERSION = '1.9.3';
 var CACHE = 'wobbletoon-v' + VERSION;
 var SHELL = [
   './',
