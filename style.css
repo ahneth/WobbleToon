@@ -475,3 +475,17 @@ body { min-height: 0; }
   .stage { height: 32dvh; min-height: 160px; }
   .panel .note { display: none; }
 }
+
+/* ---- v1.9.4 Make bar: kill legacy fixed/left:50% once and for all ---- */
+.sticky-bar {
+  position: relative;
+  left: auto; right: auto; bottom: auto;
+  transform: none;
+  width: 100%; max-width: 100%;
+  flex: 0 0 auto;
+  display: flex; align-items: center; gap: 12px;
+}
+.sticky-bar[hidden] { display: none !important; }
+.sticky-bar span { flex: 1 1 auto; min-width: 0; }
+.sticky-bar button { flex: 0 0 auto; }
+.shell { width: 100%; overflow-x: hidden; }
