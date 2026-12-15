@@ -313,7 +313,7 @@
   function manualBoxes(w, h) {
     return state.manualFaces.map(function (f) {
       var fw = f.size * w, fh = fw * 1.28;
-      return { x: f.cx * w - fw / 2, y: f.cy * h - fh / 2, w: fw, h: fh };
+      return { x: f.cx * w - fw / 2, y: f.cy * h - fh / 2, w: fw, h: fh, angle: f.angle || 0 };
     });
   }
 
@@ -346,7 +346,7 @@
       ctx.setLineDash([8, 6]);
       manualBoxes(preview.width, preview.height).forEach(function (b) {
         ctx.beginPath();
-        ctx.ellipse(b.x + b.w / 2, b.y + b.h / 2, b.w / 2, b.h / 2, 0, 0, Math.PI * 2);
+        ctx.ellipse(b.x + b.w / 2, b.y + b.h / 2, b.w / 2, b.h / 2, b.angle || 0, 0, Math.PI * 2);
         ctx.stroke();
       });
       ctx.setLineDash([]);
@@ -542,7 +542,8 @@
             return {
               cx: (b.x + b.w / 2) / cv.width,
               cy: (b.y + b.h / 2) / cv.height,
-              size: b.w / cv.width
+              size: b.w / cv.width,
+              angle: b.angle || 0
             };
           });
           setFaceInfo('Found ' + found.length + ' face(s)! Pick an expression and watch them squish. Faces are re-found every frame when you Make it.');
@@ -1024,7 +1025,8 @@
                   x: b.x * 0.55 + best.x * 0.45,
                   y: b.y * 0.55 + best.y * 0.45,
                   w: b.w * 0.55 + best.w * 0.45,
-                  h: b.h * 0.55 + best.h * 0.45
+                  h: b.h * 0.55 + best.h * 0.45,
+                  angle: (b.angle || 0) * 0.55 + (best.angle || 0) * 0.45
                 };
               }
               return b;

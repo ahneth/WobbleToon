@@ -1,4 +1,4 @@
-WobbleToon v1.10.1 — Wobble your face. Toon your video.
+WobbleToon v1.11.0 — Wobble your face. Toon your video.
 ============================
 
 Pick a short video (under 20 seconds is best; longer videos use the
@@ -15,7 +15,7 @@ the music beat, with a zoom pulse), or Just 10 fps with no paint.
 Hit Surprise me for a random style and strength.
 
 Face Fun: pick an expression emoji (weary, surprised, love, wink,
-zany, angry, cry, scream, woozy, sleepy) and the real faces in the
+zany, angry, cry, scream, woozy, sleepy, cool, disguise, flushed, confounded) and the real faces in the
 video get pinched and stretched into that expression — no emoji
 sticker on top. Faces are found every frame with the browser's
 built-in face detector when available; otherwise tap the preview to

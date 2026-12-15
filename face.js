@@ -85,6 +85,35 @@
       ['browL', 'moveY', 0.06, 0.15], ['browR', 'moveY', 0.06, 0.15],
       ['mouth', 'scale', 0.77, 0.13],
       ['chin', 'moveY', 0.08, 0.32], ['forehead', 'moveY', 0.06, 0.30]
+    ]},
+    { id: 'cool', emoji: '😎', name: 'Cool', ops: [
+      ['browL', 'moveY', 0.05, 0.16], ['browR', 'moveY', 0.05, 0.16],
+      ['cheekL', 'moveY', -0.06, 0.20], ['cheekR', 'moveY', -0.06, 0.20],
+      ['mouthR', 'moveY', -0.09, 0.16], ['mouthL', 'moveY', 0.03, 0.16],
+      ['mouth', 'moveX', 0.04, 0.20], ['chin', 'moveY', -0.04, 0.30]
+    ]},
+    { id: 'disguise', emoji: '🥸', name: 'Disguise', ops: [
+      ['nose', 'scale', -0.70, 0.18],
+      ['browL', 'moveY', -0.08, 0.16], ['browR', 'moveY', -0.08, 0.16],
+      ['eyeL', 'scale', -0.35, 0.15], ['eyeR', 'scale', -0.35, 0.15],
+      ['mouth', 'scale', 0.63, 0.15],
+      ['cheekL', 'moveX', -0.05, 0.20], ['cheekR', 'moveX', 0.05, 0.20]
+    ]},
+    { id: 'flushed', emoji: '😳', name: 'Flushed', ops: [
+      ['eyeL', 'scale', -0.70, 0.17], ['eyeR', 'scale', -0.70, 0.17],
+      ['browL', 'moveY', -0.09, 0.16], ['browR', 'moveY', -0.09, 0.16],
+      ['mouth', 'scale', 0.84, 0.13],
+      ['cheekL', 'moveY', -0.05, 0.20], ['cheekR', 'moveY', -0.05, 0.20],
+      ['chin', 'moveY', -0.05, 0.30]
+    ]},
+    { id: 'confounded', emoji: '😖', name: 'Confounded', ops: [
+      ['eyeL', 'scale', 1.19, 0.14], ['eyeR', 'scale', 1.19, 0.14],
+      ['browL', 'moveY', 0.11, 0.16], ['browR', 'moveY', 0.11, 0.16],
+      ['browL', 'moveX', 0.07, 0.15], ['browR', 'moveX', -0.07, 0.15],
+      ['cheekL', 'moveX', 0.08, 0.20], ['cheekR', 'moveX', -0.08, 0.20],
+      ['mouth', 'wave', 0.07, 0.50],
+      ['mouthL', 'moveY', 0.07, 0.16], ['mouthR', 'moveY', 0.07, 0.16],
+      ['forehead', 'moveY', 0.07, 0.30]
     ]}
   ];
 
@@ -109,6 +138,9 @@
     var regions = [];
     faces.forEach(function (face) {
       var fw = face.w, fh = face.h;
+      var ang = Math.max(-0.9, Math.min(0.9, face.angle || 0));
+      var cosA = Math.cos(ang), sinA = Math.sin(ang);
+      var fcx = face.x + fw / 2, fcy = face.y + fh / 2;
       regions.push({
         x0: Math.max(0, Math.floor(face.x - fw * 0.45)),
         y0: Math.max(0, Math.floor(face.y - fh * 0.35)),
@@ -118,13 +150,14 @@
       expr.ops.forEach(function (op) {
         var f = FEATURES[op[0]];
         if (!f) return;
+        var lx = (f[0] - 0.5) * fw, ly = (f[1] - 0.5) * fh;
         ops.push({
-          cx: face.x + f[0] * fw,
-          cy: face.y + f[1] * fh,
+          cx: fcx + lx * cosA - ly * sinA,
+          cy: fcy + lx * sinA + ly * cosA,
           kind: op[1],
           amount: op[2] * s,
           sigma: Math.max(4, op[3] * fw),
-          fw: fw, fh: fh
+          fw: fw, fh: fh, cosA: cosA, sinA: sinA
         });
       });
     });
@@ -144,12 +177,17 @@
               sx += dx * op.amount * weight;
               sy += dy * op.amount * weight;
             } else if (op.kind === 'moveX') {
-              sx -= op.amount * op.fw * weight;
+              sx -= op.amount * op.fw * weight * op.cosA;
+              sy -= op.amount * op.fw * weight * op.sinA;
             } else if (op.kind === 'moveY') {
-              sy -= op.amount * op.fh * weight;
+              sx += op.amount * op.fh * weight * op.sinA;
+              sy -= op.amount * op.fh * weight * op.cosA;
             } else if (op.kind === 'wave') {
-              sx += Math.sin((y - op.cy) / Math.max(6, op.fh * 0.16)) *
+              var localY = -dx * op.sinA + dy * op.cosA;
+              var waveAmt = Math.sin(localY / Math.max(6, op.fh * 0.16)) *
                     op.amount * op.fw * weight;
+              sx += waveAmt * op.cosA;
+              sy += waveAmt * op.sinA;
             }
           }
           /* bilinear sample */
@@ -223,9 +261,17 @@
       var out = mp.detect(cv);
       return (out.detections || []).map(function (d) {
         var b = d.boundingBox;
+        var angle = 0;
+        var kp = d.keypoints || [];
+        if (kp.length >= 2) { /* BlazeFace: right eye, left eye, nose... */
+          var dx = (kp[1].x - kp[0].x) * cv.width;
+          var dy = (kp[1].y - kp[0].y) * cv.height;
+          if (dx || dy) angle = Math.atan2(dy, dx);
+        }
         return {
           x: b.originX / scale, y: b.originY / scale,
-          w: b.width / scale, h: b.height / scale
+          w: b.width / scale, h: b.height / scale,
+          angle: Math.max(-0.9, Math.min(0.9, angle))
         };
       });
     }).catch(function () { return null; });
@@ -245,7 +291,14 @@
     return detector.detect(source).then(function (found) {
       return (found || []).map(function (f) {
         var b = f.boundingBox;
-        return { x: b.x, y: b.y, w: b.width, h: b.height };
+        var angle = 0;
+        var eyes = (f.landmarks || []).filter(function (l) { return l.type === 'eye'; });
+        if (eyes.length >= 2 && eyes[0].locations && eyes[1].locations) {
+          var p = eyes[0].locations[0], q = eyes[1].locations[0];
+          if (p && q) angle = Math.atan2(q.y - p.y, q.x - p.x);
+        }
+        return { x: b.x, y: b.y, w: b.width, h: b.height,
+          angle: Math.max(-0.9, Math.min(0.9, angle)) };
       });
     }).catch(function () { return detectMediaPipe(source); });
   }
@@ -343,6 +396,12 @@
       var eyeL = P('eyeL'), eyeR = P('eyeR'), mouth = P('mouth');
       var cheekL = P('cheekL'), cheekR = P('cheekR');
       ctx.save();
+      if (b.angle) { /* details follow the head tilt */
+        var ccx = b.x + w / 2, ccy = b.y + h / 2;
+        ctx.translate(ccx, ccy);
+        ctx.rotate(Math.max(-0.9, Math.min(0.9, b.angle)));
+        ctx.translate(-ccx, -ccy);
+      }
       if (exprId === 'cry') {
         [eyeL, eyeR].forEach(function (eye, side) {
           var dir = side === 0 ? -1 : 1;
@@ -506,6 +565,150 @@
         ctx.beginPath();
         ctx.arc(b.x + w * 0.60, b.y + h * 0.62, w * 0.09, 0, Math.PI * 2);
         ctx.fill(); ctx.stroke();
+      } else if (exprId === 'cool') {
+        var lensW = w * 0.34, lensH = h * 0.20, lensY = eyeL[1] - lensH * 0.52;
+        ctx.strokeStyle = '#111';
+        ctx.lineWidth = w * 0.045;
+        ctx.lineCap = 'round';
+        ctx.beginPath(); /* arms to face edges */
+        ctx.moveTo(eyeL[0] - lensW / 2, lensY + lensH * 0.3);
+        ctx.lineTo(b.x - w * 0.04, lensY + lensH * 0.12);
+        ctx.moveTo(eyeR[0] + lensW / 2, lensY + lensH * 0.3);
+        ctx.lineTo(b.x + w * 1.04, lensY + lensH * 0.12);
+        ctx.stroke();
+        [eyeL, eyeR].forEach(function (eye) {
+          var x = eye[0] - lensW / 2, r = lensH * 0.42;
+          var grad = ctx.createLinearGradient(x, lensY, x, lensY + lensH);
+          grad.addColorStop(0, '#3a3a4a'); grad.addColorStop(0.5, '#101018');
+          grad.addColorStop(1, '#000');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(x + r, lensY);
+          ctx.lineTo(x + lensW - r, lensY);
+          ctx.quadraticCurveTo(x + lensW, lensY, x + lensW, lensY + r);
+          ctx.lineTo(x + lensW, lensY + lensH - r);
+          ctx.quadraticCurveTo(x + lensW, lensY + lensH, x + lensW - r, lensY + lensH);
+          ctx.lineTo(x + r, lensY + lensH);
+          ctx.quadraticCurveTo(x, lensY + lensH, x, lensY + lensH - r);
+          ctx.lineTo(x, lensY + r);
+          ctx.quadraticCurveTo(x, lensY, x + r, lensY);
+          ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = 'rgba(255,255,255,.85)'; /* shine */
+          ctx.lineWidth = w * 0.035;
+          ctx.beginPath();
+          ctx.moveTo(x + lensW * 0.22, lensY + lensH * 0.78);
+          ctx.lineTo(x + lensW * 0.48, lensY + lensH * 0.22);
+          ctx.stroke();
+          ctx.lineWidth = w * 0.02;
+          ctx.beginPath();
+          ctx.moveTo(x + lensW * 0.55, lensY + lensH * 0.78);
+          ctx.lineTo(x + lensW * 0.72, lensY + lensH * 0.40);
+          ctx.stroke();
+        });
+        ctx.strokeStyle = '#111'; /* bridge */
+        ctx.lineWidth = w * 0.05;
+        ctx.beginPath();
+        ctx.moveTo(eyeL[0] + lensW / 2, lensY + lensH * 0.32);
+        ctx.quadraticCurveTo(b.x + w * 0.5, lensY + lensH * 0.05,
+          eyeR[0] - lensW / 2, lensY + lensH * 0.32);
+        ctx.stroke();
+        star(ctx, b.x + w * 1.02, b.y + h * 0.18, w * 0.09, '#ffd60a');
+      } else if (exprId === 'disguise') {
+        var nose = P('nose');
+        ctx.strokeStyle = '#222';
+        ctx.lineWidth = w * 0.035;
+        [eyeL, eyeR].forEach(function (eye) { /* round glasses */
+          ctx.beginPath();
+          ctx.arc(eye[0], eye[1], w * 0.165, 0, Math.PI * 2);
+          ctx.stroke();
+        });
+        ctx.beginPath();
+        ctx.moveTo(eyeL[0] + w * 0.165, eyeL[1]);
+        ctx.lineTo(eyeR[0] - w * 0.165, eyeR[1]);
+        ctx.moveTo(eyeL[0] - w * 0.165, eyeL[1]);
+        ctx.lineTo(b.x - w * 0.03, eyeL[1] - h * 0.03);
+        ctx.moveTo(eyeR[0] + w * 0.165, eyeR[1]);
+        ctx.lineTo(b.x + w * 1.03, eyeR[1] - h * 0.03);
+        ctx.stroke();
+        /* bushy brows */
+        ctx.strokeStyle = '#5b3a1e';
+        ctx.lineWidth = w * 0.075;
+        ctx.lineCap = 'round';
+        [P('browL'), P('browR')].forEach(function (brow) {
+          ctx.beginPath();
+          ctx.moveTo(brow[0] - w * 0.14, brow[1] + h * 0.01);
+          ctx.quadraticCurveTo(brow[0], brow[1] - h * 0.05, brow[0] + w * 0.14, brow[1] + h * 0.01);
+          ctx.stroke();
+        });
+        /* big nose */
+        var ng = ctx.createRadialGradient(nose[0] - w * 0.05, nose[1] - h * 0.05, w * 0.02,
+          nose[0], nose[1], w * 0.17);
+        ng.addColorStop(0, '#ffc4b2'); ng.addColorStop(1, '#f08a6b');
+        ctx.fillStyle = ng;
+        ctx.beginPath();
+        ctx.ellipse(nose[0], nose[1] + h * 0.02, w * 0.135, h * 0.13, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.8)';
+        ctx.beginPath();
+        ctx.ellipse(nose[0] - w * 0.05, nose[1] - h * 0.04, w * 0.035, h * 0.03, -0.5, 0, Math.PI * 2);
+        ctx.fill();
+        /* bushy moustache */
+        ctx.fillStyle = '#5b3a1e';
+        [-1, 1].forEach(function (dir) {
+          ctx.beginPath();
+          ctx.moveTo(nose[0], nose[1] + h * 0.13);
+          ctx.quadraticCurveTo(nose[0] + dir * w * 0.20, nose[1] + h * 0.08,
+            nose[0] + dir * w * 0.30, nose[1] + h * 0.17);
+          ctx.quadraticCurveTo(nose[0] + dir * w * 0.18, nose[1] + h * 0.24,
+            nose[0], nose[1] + h * 0.20);
+          ctx.closePath(); ctx.fill();
+        });
+      } else if (exprId === 'flushed') {
+        [cheekL, cheekR, P('nose')].forEach(function (c, i) {
+          var r = w * (i === 2 ? 0.20 : 0.24);
+          var bg = ctx.createRadialGradient(c[0], c[1], 0, c[0], c[1], r);
+          bg.addColorStop(0, 'rgba(255,90,130,.75)');
+          bg.addColorStop(0.6, 'rgba(255,110,150,.45)');
+          bg.addColorStop(1, 'rgba(255,110,150,0)');
+          ctx.fillStyle = bg;
+          ctx.beginPath();
+          ctx.ellipse(c[0], c[1], r, r * 0.72, 0, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.strokeStyle = 'rgba(160,50,70,.9)'; /* tiny o mouth */
+        ctx.lineWidth = w * 0.03;
+        ctx.beginPath();
+        ctx.ellipse(mouth[0], mouth[1], w * 0.045, h * 0.04, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (exprId === 'confounded') {
+        ctx.strokeStyle = '#3a2503';
+        ctx.lineWidth = w * 0.055;
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        /* > < scrunched eyes */
+        ctx.beginPath();
+        ctx.moveTo(eyeL[0] - w * 0.11, eyeL[1] - h * 0.07);
+        ctx.lineTo(eyeL[0] + w * 0.09, eyeL[1]);
+        ctx.lineTo(eyeL[0] - w * 0.11, eyeL[1] + h * 0.07);
+        ctx.moveTo(eyeR[0] + w * 0.11, eyeR[1] - h * 0.07);
+        ctx.lineTo(eyeR[0] - w * 0.09, eyeR[1]);
+        ctx.lineTo(eyeR[0] + w * 0.11, eyeR[1] + h * 0.07);
+        ctx.stroke();
+        /* forehead wrinkle */
+        ctx.lineWidth = w * 0.035;
+        ctx.beginPath();
+        ctx.moveTo(b.x + w * 0.36, b.y + h * 0.20);
+        ctx.quadraticCurveTo(b.x + w * 0.5, b.y + h * 0.16, b.x + w * 0.64, b.y + h * 0.20);
+        ctx.stroke();
+        /* wavy mouth */
+        ctx.lineWidth = w * 0.045;
+        ctx.beginPath();
+        for (var i = 0; i <= 20; i++) {
+          var t = i / 20;
+          var mx = mouth[0] + (t - 0.5) * w * 0.42;
+          var my = mouth[1] + Math.sin(t * Math.PI * 4) * h * 0.028;
+          if (i === 0) ctx.moveTo(mx, my); else ctx.lineTo(mx, my);
+        }
+        ctx.stroke();
       }
       ctx.restore();
     });
